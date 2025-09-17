@@ -1,0 +1,146 @@
+import React, { useState } from 'react';
+import { BrowserRouter as Router } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { LoginForm } from './components/Auth/LoginForm';
+import { Navbar } from './components/Layout/Navbar';
+import { Sidebar } from './components/Layout/Sidebar';
+import { MobileDrawer } from './components/Layout/MobileDrawer';
+import { AdminDashboard } from './components/Dashboard/AdminDashboard';
+import { WalletManager } from './components/Wallets/WalletManager';
+import { LineManager } from './components/Lines/LineManager';
+import { TransactionManager } from './components/Transactions/TransactionManager';
+import { UserDashboard } from './components/Dashboard/UserDashboard';
+import { UserWalletView } from './components/Wallets/UserWalletView';
+import { UserRequestsList } from './components/Requests/UserRequestsList';
+import { UserStatistics } from './components/Statistics/UserStatistics';
+import { StatisticsManager } from './components/Statistics/StatisticsManager';
+import { SettingsManager } from './components/Settings/SettingsManager';
+import { RequestsManager } from './components/Requests/RequestsManager';
+import { 
+  Wallet, 
+  Phone, 
+  ArrowUpDown, 
+  BarChart3, 
+  Users,
+  Star,
+  Settings,
+  Home
+} from 'lucide-react';
+
+function AppContent() {
+  const { currentUser, userData, loading } = useAuth();
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const isAdmin = userData?.role === 'admin';
+
+  const adminTabs = [
+    { id: 'dashboard', name: 'لوحة التحكم', icon: Home },
+    { id: 'wallets', name: 'المحافظ', icon: Wallet },
+    { id: 'lines', name: 'الخطوط', icon: Phone },
+    { id: 'starred', name: 'الخطوط المميزة', icon: Star },
+    { id: 'transactions', name: 'العمليات', icon: ArrowUpDown },
+    { id: 'requests', name: 'طلبات المستخدمين', icon: Users },
+    { id: 'statistics', name: 'الإحصائيات', icon: BarChart3 },
+    { id: 'settings', name: 'الإعدادات', icon: Settings },
+  ];
+
+  const userTabs = [
+    { id: 'dashboard', name: 'لوحة التحكم', icon: Home },
+    { id: 'wallets', name: 'المحافظ', icon: Wallet },
+    { id: 'requests', name: 'طلباتي', icon: ArrowUpDown },
+    { id: 'statistics', name: 'إحصائياتي', icon: BarChart3 },
+  ];
+
+  const tabs = isAdmin ? adminTabs : userTabs;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <LoginForm />;
+  }
+
+  const renderContent = () => {
+    if (!isAdmin) {
+      // User dashboard
+      switch (activeTab) {
+        case 'dashboard':
+          return <UserDashboard />;
+        case 'wallets':
+          return <UserWalletView />;
+        case 'requests':
+          return <UserRequestsList />;
+        case 'statistics':
+          return <UserStatistics />;
+        default:
+          return <UserDashboard />;
+      }
+    }
+
+    // Admin dashboard
+    switch (activeTab) {
+      case 'dashboard':
+        return <AdminDashboard />;
+      case 'wallets':
+        return <WalletManager />;
+      case 'lines':
+        return <LineManager />;
+      case 'starred':
+        return <LineManager />; // TODO: Add starred filter
+      case 'transactions':
+        return <TransactionManager />;
+      case 'requests':
+        return <RequestsManager />;
+      case 'statistics':
+        return <StatisticsManager />;
+      case 'settings':
+        return <SettingsManager />;
+      default:
+        return <AdminDashboard />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex" dir="rtl">
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      
+      <MobileDrawer
+        isOpen={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        tabs={tabs}
+      />
+      
+      <div className="flex-1 flex flex-col">
+        <Navbar onMenuClick={() => setMobileDrawerOpen(true)} />
+        
+        <main className="flex-1 p-6 overflow-auto">
+          <div className="max-w-7xl mx-auto">
+            {renderContent()}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <Toaster />
+        <AppContent />
+      </Router>
+    </AuthProvider>
+  );
+}
+
+export default App;
