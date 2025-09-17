@@ -4,11 +4,12 @@ import { Wallet } from '../../types';
 
 interface WalletCardProps {
   wallet: Wallet;
+  linesCount: number;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-export function WalletCard({ wallet, onEdit, onDelete }: WalletCardProps) {
+export function WalletCard({ wallet, linesCount, onEdit, onDelete }: WalletCardProps) {
   return (
     <div 
       className="bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden border"
@@ -37,7 +38,7 @@ export function WalletCard({ wallet, onEdit, onDelete }: WalletCardProps) {
         <div className="flex items-center justify-between text-sm text-gray-500 mb-4">
           <div className="flex items-center">
             <Phone className="h-4 w-4 ml-1" />
-            <span>0 خط</span>
+            <span>{linesCount} خط</span>
           </div>
         </div>
 

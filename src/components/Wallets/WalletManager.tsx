@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Smartphone } from 'lucide-react';
 import { ref, get, set, push, remove } from 'firebase/database';
 import { database } from '../../lib/firebase';
-import { Wallet } from '../../types';
+import { Wallet, Line } from '../../types';
 import { WalletForm } from './WalletForm';
 import { WalletCard } from './WalletCard';
 import { showSuccess, showError, confirmDelete } from '../../utils/toast';
@@ -16,21 +16,23 @@ const defaultWallets: Omit<Wallet, 'id' | 'createdAt'>[] = [
 
 export function WalletManager() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [lines, setLines] = useState<Line[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadWallets();
+    loadData();
   }, []);
 
-  const loadWallets = async () => {
+  const loadData = async () => {
     try {
+      // Load wallets
       const walletsRef = ref(database, 'wallets');
-      const snapshot = await get(walletsRef);
+      const walletsSnapshot = await get(walletsRef);
       
-      if (snapshot.exists()) {
-        const walletsData = snapshot.val();
+      if (walletsSnapshot.exists()) {
+        const walletsData = walletsSnapshot.val();
         const walletsList = Object.keys(walletsData).map(key => ({
           ...walletsData[key],
           id: key
@@ -40,8 +42,20 @@ export function WalletManager() {
         // Initialize default wallets
         await initializeDefaultWallets();
       }
+
+      // Load lines
+      const linesRef = ref(database, 'lines');
+      const linesSnapshot = await get(linesRef);
+      if (linesSnapshot.exists()) {
+        const linesData = linesSnapshot.val();
+        const linesList = Object.keys(linesData).map(key => ({
+          ...linesData[key],
+          id: key
+        }));
+        setLines(linesList);
+      }
     } catch (error) {
-      console.error('Error loading wallets:', error);
+      console.error('Error loading data:', error);
     } finally {
       setLoading(false);
     }
@@ -61,7 +75,7 @@ export function WalletManager() {
       });
       
       await set(walletsRef, walletsToAdd);
-      await loadWallets();
+      await loadData();
     } catch (error) {
       console.error('Error initializing default wallets:', error);
     }
@@ -86,7 +100,7 @@ export function WalletManager() {
         });
       }
       
-      await loadWallets();
+      await loadData();
       setShowForm(false);
       setEditingWallet(null);
       showSuccess(editingWallet ? 'تم تحديث المحفظة بنجاح' : 'تم إضافة المحفظة بنجاح');
@@ -102,12 +116,16 @@ export function WalletManager() {
     
     try {
       await remove(ref(database, `wallets/${walletId}`));
-      await loadWallets();
+      await loadData();
       showSuccess('تم حذف المحفظة بنجاح');
     } catch (error) {
       console.error('Error deleting wallet:', error);
       showError('حدث خطأ أثناء حذف المحفظة');
     }
+  };
+
+  const getLinesCountForWallet = (walletId: string) => {
+    return lines.filter(line => line.walletId === walletId).length;
   };
 
   if (loading) {
@@ -136,6 +154,7 @@ export function WalletManager() {
           <WalletCard
             key={wallet.id}
             wallet={wallet}
+            linesCount={getLinesCountForWallet(wallet.id)}
             onEdit={() => {
               setEditingWallet(wallet);
               setShowForm(true);
