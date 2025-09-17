@@ -65,6 +65,12 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // التأكد من وجود عمولة صحيحة
+    if (calculation.commission < 0 || calculation.customerReceives < 0) {
+      showError('خطأ في حساب العمولة');
+      return;
+    }
+    
     const confirmed = await showTransactionConfirm(
       formData.type,
       formData.amount,
@@ -245,8 +251,15 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
                         className="w-full px-3 py-2 border border-yellow-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                         placeholder={manualCommission.type === 'percentage' ? 'النسبة المئوية' : 'المبلغ بالجنيه'}
                         min="0"
+                        max={manualCommission.type === 'percentage' ? '100' : formData.amount.toString()}
                         step={manualCommission.type === 'percentage' ? '0.1' : '1'}
                       />
+                      {manualCommission.type === 'percentage' && manualCommission.value > 100 && (
+                        <p className="text-xs text-red-600 mt-1">النسبة لا يمكن أن تتجاوز 100%</p>
+                      )}
+                      {manualCommission.type === 'fixed' && manualCommission.value > formData.amount && (
+                        <p className="text-xs text-red-600 mt-1">العمولة لا يمكن أن تتجاوز المبلغ</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -259,6 +272,13 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
                 <span className="font-semibold text-blue-900">
                   {manualCommission.enabled ? 'عمولة يدوية' : 'حساب العمولة التلقائي'}
                 </span>
+                {!manualCommission.enabled && calculation.commissionRule && (
+                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full mr-2">
+                    قاعدة: {calculation.commissionRule.commissionType === 'percentage' ? 
+                      `${calculation.commissionRule.value}%` : 
+                      `${calculation.commissionRule.value} ج.م`}
+                  </span>
+                )}
               </div>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -304,6 +324,31 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
             </div>
           )}
 
+          {/* Commission Validation Warnings */}
+          {manualCommission.enabled && manualCommission.value > 0 && (
+            <>
+              {manualCommission.type === 'percentage' && manualCommission.value > 100 && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <div className="flex items-center">
+                    <AlertTriangle className="h-5 w-5 text-red-600 ml-2" />
+                    <span className="text-sm text-red-800">
+                      🚫 خطأ: النسبة المئوية لا يمكن أن تتجاوز 100%
+                    </span>
+                  </div>
+                </div>
+              )}
+              {manualCommission.type === 'fixed' && manualCommission.value > formData.amount && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <div className="flex items-center">
+                    <AlertTriangle className="h-5 w-5 text-red-600 ml-2" />
+                    <span className="text-sm text-red-800">
+                      🚫 خطأ: العمولة لا يمكن أن تتجاوز المبلغ المطلوب
+                    </span>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
           {/* Customer Details */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -391,7 +436,14 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
             </button>
             <button
               type="submit"
-              disabled={!formData.amount || hasExceededLimit() || loading}
+              disabled={
+                !formData.amount || 
+                hasExceededLimit() || 
+                loading ||
+                (manualCommission.enabled && manualCommission.type === 'percentage' && manualCommission.value > 100) ||
+                (manualCommission.enabled && manualCommission.type === 'fixed' && manualCommission.value > formData.amount) ||
+                calculation.customerReceives < 0
+              }
               className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
             >
               {loading ? (

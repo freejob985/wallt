@@ -189,7 +189,7 @@ export function RequestsManager() {
     if (!rejectionReason) {
       // Show quick reasons dialog
       const reasonsHtml = quickReasons.map((r, i) => 
-        `<button type="button" onclick="selectReason('${r}')" class="block w-full text-right p-2 hover:bg-gray-100 rounded transition-colors">${r}</button>`
+        `<button type="button" onclick="selectReason('${r.replace(/'/g, "\\'")}', event)" class="block w-full text-right p-2 hover:bg-gray-100 rounded transition-colors">${r}</button>`
       ).join('');
       
       const dialogHtml = `
@@ -201,15 +201,17 @@ export function RequestsManager() {
         </div>
         <input id="customReason" class="swal2-input" placeholder="أو اكتب سبب مخصص..." style="text-align: right;" dir="rtl">
         <script>
-          window.selectReason = function(reason) {
+          window.selectReason = function(reason, event) {
             document.getElementById('customReason').value = reason;
             // Highlight selected reason
             document.querySelectorAll('button[onclick^="selectReason"]').forEach(btn => {
               btn.classList.remove('bg-blue-100', 'text-blue-800');
               btn.classList.add('hover:bg-gray-100');
             });
-            event.target.classList.add('bg-blue-100', 'text-blue-800');
-            event.target.classList.remove('hover:bg-gray-100');
+            if (event && event.target) {
+              event.target.classList.add('bg-blue-100', 'text-blue-800');
+              event.target.classList.remove('hover:bg-gray-100');
+            }
           };
         </script>
       `;

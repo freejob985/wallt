@@ -264,11 +264,25 @@ export function LineManager() {
 
   const handleSaveTransaction = async (transactionData: any) => {
     try {
+      // إعادة حساب العمولة للتأكد من صحتها
+      const recalculatedCommission = calculateCommission(
+        transactionData.amount, 
+        transactionData.type, 
+        commissionRules
+      );
+      
+      // استخدام العمولة المحسوبة مسبقاً أو إعادة الحساب
+      const finalTransaction = {
+        ...transactionData,
+        commission: transactionData.commission || recalculatedCommission.commission,
+        customerReceives: transactionData.customerReceives || recalculatedCommission.customerReceives
+      };
+      
       const transactionsRef = ref(database, 'transactions');
       const newRef = push(transactionsRef);
       
       const transaction = {
-        ...transactionData,
+        ...finalTransaction,
         id: newRef.key,
         createdAt: new Date().toISOString(),
         createdBy: 'admin' // TODO: Get from auth context

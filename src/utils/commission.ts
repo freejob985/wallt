@@ -57,6 +57,15 @@ export function calculateCommission(
   type: 'withdraw' | 'deposit',
   rules: CommissionRule[]
 ): CommissionCalculation {
+  // التحقق من صحة المدخلات
+  if (amount <= 0) {
+    return {
+      commission: 0,
+      customerReceives: amount,
+      commissionRule: undefined
+    };
+  }
+
   // Find applicable rule
   const applicableRule = rules
     .filter(rule => 
@@ -68,9 +77,14 @@ export function calculateCommission(
     .sort((a, b) => a.minAmount - b.minAmount)[0];
 
   if (!applicableRule) {
+    // إذا لم توجد قاعدة مطابقة، استخدم عمولة افتراضية
+    const defaultCommission = type === 'withdraw' ? 
+      (amount >= 1000 ? amount * 0.01 : 5) : // 1% للمبالغ الكبيرة أو 5 جنيه
+      (amount >= 500 ? 0 : 5); // مجاني للإيداع الكبير أو 5 جنيه
+    
     return {
-      commission: 0,
-      customerReceives: amount,
+      commission: defaultCommission,
+      customerReceives: Math.max(0, amount - defaultCommission),
       commissionRule: undefined
     };
   }
@@ -82,8 +96,11 @@ export function calculateCommission(
     commission = applicableRule.value;
   }
 
+  // التأكد من أن العمولة لا تتجاوز المبلغ
+  commission = Math.min(commission, amount);
+
   // العميل يستلم المبلغ بعد خصم العمولة
-  const customerReceives = amount - commission;
+  const customerReceives = Math.max(0, amount - commission);
 
   return {
     commission,

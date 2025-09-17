@@ -1,18 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { 
-  Filter, 
   Download, 
-  Share2, 
-  Eye, 
-  Edit, 
-  Trash2, 
-  Calendar,
-  User,
-  Phone,
-  Search,
   FileText,
-  Trash,
-  AlertTriangle
+  Trash
 } from 'lucide-react';
 import { ref, get, set, remove } from 'firebase/database';
 import { database } from '../../lib/firebase';
@@ -20,7 +10,7 @@ import { Transaction, Line, Wallet } from '../../types';
 import { TransactionCard } from './TransactionCard';
 import { TransactionDetails } from './TransactionDetails';
 import { TransactionShareModal } from './TransactionShareModal';
-import { formatDate, formatCurrency, isDateToday } from '../../utils/dateUtils';
+import { isDateToday } from '../../utils/dateUtils';
 import { 
   exportTransactionToPDF, 
   exportTransactionsToExcel, 
@@ -53,17 +43,9 @@ export function TransactionManager() {
   
   const [pagination, setPagination] = useState({
     page: 1,
-    limit: 20,
+    limit: 5,
     total: 0
   });
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  useEffect(() => {
-    filterTransactions();
-  }, [transactions, filters]);
 
   const loadData = async () => {
     try {
@@ -112,7 +94,7 @@ export function TransactionManager() {
     }
   };
 
-  const filterTransactions = () => {
+  const filterTransactions = useCallback(() => {
     let filtered = transactions;
 
     // Apply filters
@@ -170,7 +152,15 @@ export function TransactionManager() {
     filtered = filtered.slice(startIndex, endIndex);
 
     setFilteredTransactions(filtered);
-  };
+  }, [transactions, filters, pagination.page, pagination.limit, lines]);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    filterTransactions();
+  }, [filterTransactions]);
 
   const getLineById = (lineId: string) => {
     return lines.find(l => l.id === lineId);
@@ -252,7 +242,7 @@ export function TransactionManager() {
     }
   };
 
-  const handleShareWhatsApp = (transaction: Transaction) => {
+  const handleShareWhatsApp = async (transaction: Transaction) => {
     try {
       const line = getLineById(transaction.lineId);
       const wallet = getWalletByLineId(transaction.lineId);
@@ -261,7 +251,7 @@ export function TransactionManager() {
         return;
       }
       
-      const whatsappUrl = generateWhatsAppLink(transaction, line, wallet);
+      const whatsappUrl = await generateWhatsAppLink(transaction, line, wallet);
       window.open(whatsappUrl, '_blank');
     } catch (error) {
       console.error('Error sharing WhatsApp:', error);
@@ -303,6 +293,65 @@ export function TransactionManager() {
       walletId: ''
     });
     setPagination(prev => ({ ...prev, page: 1 }));
+  };
+
+  const handlePageSizeChange = (newLimit: number) => {
+    const newTotalPages = Math.ceil(pagination.total / newLimit);
+    setPagination(prev => ({
+      ...prev,
+      limit: newLimit,
+      page: Math.min(prev.page, newTotalPages) || 1 // Keep current page if possible, otherwise go to page 1
+    }));
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setPagination(prev => ({
+      ...prev,
+      page: newPage
+    }));
+  };
+
+  const getTotalPages = () => {
+    return Math.ceil(pagination.total / pagination.limit);
+  };
+
+  const getPageNumbers = () => {
+    const totalPages = getTotalPages();
+    const currentPage = pagination.page;
+    const pages = [];
+    
+    // Always show first page
+    if (totalPages > 0) {
+      pages.push(1);
+    }
+    
+    // Show pages around current page
+    const startPage = Math.max(2, currentPage - 1);
+    const endPage = Math.min(totalPages - 1, currentPage + 1);
+    
+    // Add ellipsis if there's a gap
+    if (startPage > 2) {
+      pages.push('...');
+    }
+    
+    // Add middle pages
+    for (let i = startPage; i <= endPage; i++) {
+      if (i !== 1 && i !== totalPages) {
+        pages.push(i);
+      }
+    }
+    
+    // Add ellipsis if there's a gap
+    if (endPage < totalPages - 1) {
+      pages.push('...');
+    }
+    
+    // Always show last page
+    if (totalPages > 1) {
+      pages.push(totalPages);
+    }
+    
+    return pages;
   };
 
   if (loading) {
@@ -443,9 +492,26 @@ export function TransactionManager() {
           </div>
         </div>
 
-        <div className="flex justify-between items-center mt-4 pt-4 border-t">
-          <div className="text-sm text-gray-600">
-            عرض {filteredTransactions.length} من أصل {pagination.total} عملية
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4 pt-4 border-t">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="text-sm text-gray-600">
+              عرض {((pagination.page - 1) * pagination.limit) + 1}-{Math.min(pagination.page * pagination.limit, pagination.total)} من أصل {pagination.total} عملية
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-gray-600">عدد العمليات في الصفحة:</label>
+              <select
+                value={pagination.limit}
+                onChange={(e) => handlePageSizeChange(Number(e.target.value))}
+                className="px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
           </div>
           
           <button
@@ -496,30 +562,105 @@ export function TransactionManager() {
       )}
 
       {/* Pagination */}
-      {pagination.total > pagination.limit && (
-        <div className="flex justify-center items-center space-x-2 rtl:space-x-reverse">
-          <button
-            onClick={() => setPagination(prev => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
-            disabled={pagination.page === 1}
-            className="px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-          >
-            السابق
-          </button>
-          
-          <span className="px-4 py-2 text-sm text-gray-600">
-            صفحة {pagination.page} من {Math.ceil(pagination.total / pagination.limit)}
-          </span>
-          
-          <button
-            onClick={() => setPagination(prev => ({ 
-              ...prev, 
-              page: Math.min(Math.ceil(pagination.total / pagination.limit), prev.page + 1) 
-            }))}
-            disabled={pagination.page >= Math.ceil(pagination.total / pagination.limit)}
-            className="px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-          >
-            التالي
-          </button>
+      {pagination.total > 0 && pagination.total > pagination.limit && (
+        <div className="bg-white rounded-lg shadow-sm border p-4">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+            {/* Page Info */}
+            <div className="text-sm text-gray-600">
+              صفحة {pagination.page} من {getTotalPages()} ({pagination.total} عملية إجمالي)
+            </div>
+            
+            {/* Pagination Controls */}
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              {/* Quick Jump */}
+              <div className="flex items-center gap-2">
+                <label className="text-sm text-gray-600">انتقل إلى:</label>
+                <input
+                  type="number"
+                  min="1"
+                  max={getTotalPages()}
+                  value={pagination.page}
+                  onChange={(e) => {
+                    const page = parseInt(e.target.value);
+                    if (page >= 1 && page <= getTotalPages()) {
+                      handlePageChange(page);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      const page = parseInt(e.currentTarget.value);
+                      if (page >= 1 && page <= getTotalPages()) {
+                        handlePageChange(page);
+                      }
+                    }
+                  }}
+                  className="w-16 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <span className="text-sm text-gray-600">من {getTotalPages()}</span>
+              </div>
+              
+              {/* Navigation Buttons */}
+              <div className="flex items-center space-x-1 rtl:space-x-reverse">
+              {/* First Page */}
+              <button
+                onClick={() => handlePageChange(1)}
+                disabled={pagination.page === 1}
+                className="px-2 py-1 text-sm border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                title="الصفحة الأولى"
+              >
+                ««
+              </button>
+              
+              {/* Previous Page */}
+              <button
+                onClick={() => handlePageChange(pagination.page - 1)}
+                disabled={pagination.page === 1}
+                className="px-3 py-1 text-sm border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                title="الصفحة السابقة"
+              >
+                ‹
+              </button>
+              
+              {/* Page Numbers */}
+              {getPageNumbers().map((page, index) => (
+                <button
+                  key={index}
+                  onClick={() => typeof page === 'number' ? handlePageChange(page) : null}
+                  disabled={page === '...'}
+                  className={`px-3 py-1 text-sm border rounded ${
+                    page === pagination.page
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : page === '...'
+                      ? 'border-transparent cursor-default'
+                      : 'border-gray-300 hover:bg-gray-50'
+                  } disabled:cursor-default`}
+                >
+                  {page}
+                </button>
+              ))}
+              
+              {/* Next Page */}
+              <button
+                onClick={() => handlePageChange(pagination.page + 1)}
+                disabled={pagination.page >= getTotalPages()}
+                className="px-3 py-1 text-sm border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                title="الصفحة التالية"
+              >
+                ›
+              </button>
+              
+              {/* Last Page */}
+              <button
+                onClick={() => handlePageChange(getTotalPages())}
+                disabled={pagination.page >= getTotalPages()}
+                className="px-2 py-1 text-sm border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                title="الصفحة الأخيرة"
+              >
+                »»
+              </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
