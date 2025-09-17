@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Eye, 
   Edit, 
@@ -13,7 +14,8 @@ import {
   AlertCircle,
   Star,
   Sparkles,
-  MessageCircle
+  MessageCircle,
+  ExternalLink
 } from 'lucide-react';
 import { Transaction, Line, Wallet } from '../../types';
 import { formatDate, formatCurrency, formatTimeAgo } from '../../utils/dateUtils';
@@ -156,7 +158,7 @@ export function TransactionCard({
         )}
 
         {/* Actions */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-7 gap-2">
           <button
             onClick={onView}
             className="flex items-center justify-center px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm"
@@ -164,6 +166,16 @@ export function TransactionCard({
             <Eye className="h-4 w-4" />
             <span className="hidden sm:inline mr-1">عرض</span>
           </button>
+
+          <Link
+            to={`/transaction/${transaction.id}`}
+            className="flex items-center justify-center px-3 py-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition-colors text-sm"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink className="h-4 w-4" />
+            <span className="hidden sm:inline mr-1">رابط</span>
+          </Link>
           
           <button
             onClick={onEdit}

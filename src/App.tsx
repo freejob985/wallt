@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LoginForm } from './components/Auth/LoginForm';
@@ -10,6 +10,7 @@ import { AdminDashboard } from './components/Dashboard/AdminDashboard';
 import { WalletManager } from './components/Wallets/WalletManager';
 import { LineManager } from './components/Lines/LineManager';
 import { TransactionManager } from './components/Transactions/TransactionManager';
+import { TransactionDetailsPage } from './components/Transactions/TransactionDetailsPage';
 import { UserDashboard } from './components/Dashboard/UserDashboard';
 import { UserWalletView } from './components/Wallets/UserWalletView';
 import { UserRequestsList } from './components/Requests/UserRequestsList';
@@ -32,8 +33,12 @@ function AppContent() {
   const { currentUser, userData, loading } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const location = useLocation();
 
   const isAdmin = userData?.role === 'admin';
+
+  // Check if we're on a transaction details page
+  const isTransactionPage = location.pathname.startsWith('/transaction/');
 
   const adminTabs = [
     { id: 'dashboard', name: 'لوحة التحكم', icon: Home },
@@ -65,6 +70,11 @@ function AppContent() {
 
   if (!currentUser) {
     return <LoginForm />;
+  }
+
+  // If we're on a transaction details page, render it directly
+  if (isTransactionPage) {
+    return <TransactionDetailsPage />;
   }
 
   const renderContent = () => {
@@ -137,7 +147,10 @@ function App() {
     <AuthProvider>
       <Router>
         <Toaster />
-        <AppContent />
+        <Routes>
+          <Route path="/transaction/:transactionId" element={<TransactionDetailsPage />} />
+          <Route path="*" element={<AppContent />} />
+        </Routes>
       </Router>
     </AuthProvider>
   );

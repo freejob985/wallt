@@ -35,7 +35,11 @@ export function RequestsManager() {
     'تجاوز الحد الشهري',
     'بيانات غير صحيحة',
     'خط غير متاح حالياً',
-    'طلب مكرر'
+    'طلب مكرر',
+    'معلومات العميل غير مكتملة',
+    'رقم المحفظة غير صحيح',
+    'المبلغ غير مسموح',
+    'طلب خارج أوقات العمل'
   ];
 
   useEffect(() => {
@@ -185,17 +189,29 @@ export function RequestsManager() {
     if (!rejectionReason) {
       // Show quick reasons dialog
       const reasonsHtml = quickReasons.map((r, i) => 
-        `<button onclick="window.selectedReason='${r}'" class="block w-full text-right p-2 hover:bg-gray-100 rounded">${r}</button>`
+        `<button type="button" onclick="selectReason('${r}')" class="block w-full text-right p-2 hover:bg-gray-100 rounded transition-colors">${r}</button>`
       ).join('');
       
       const dialogHtml = `
         <div class="text-right mb-4">
-          <p class="mb-2">اختر سبب الرفض:</p>
-          <div class="border rounded p-2 max-h-40 overflow-y-auto">
+          <p class="mb-2 font-medium text-gray-700">اختر سبب الرفض:</p>
+          <div class="border rounded p-2 max-h-40 overflow-y-auto bg-gray-50">
             ${reasonsHtml}
           </div>
         </div>
-        <input id="customReason" class="swal2-input" placeholder="أو اكتب سبب مخصص..." style="text-align: right;">
+        <input id="customReason" class="swal2-input" placeholder="أو اكتب سبب مخصص..." style="text-align: right;" dir="rtl">
+        <script>
+          window.selectReason = function(reason) {
+            document.getElementById('customReason').value = reason;
+            // Highlight selected reason
+            document.querySelectorAll('button[onclick^="selectReason"]').forEach(btn => {
+              btn.classList.remove('bg-blue-100', 'text-blue-800');
+              btn.classList.add('hover:bg-gray-100');
+            });
+            event.target.classList.add('bg-blue-100', 'text-blue-800');
+            event.target.classList.remove('hover:bg-gray-100');
+          };
+        </script>
       `;
 
       const { value: customReason } = await Swal.fire({
@@ -204,9 +220,15 @@ export function RequestsManager() {
         showCancelButton: true,
         confirmButtonText: 'رفض الطلب',
         cancelButtonText: 'إلغاء',
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#6b7280',
         preConfirm: () => {
-          const customInput = (document.getElementById('customReason') as HTMLInputElement)?.value;
-          return customInput || (window as any).selectedReason || 'لم يتم تحديد السبب';
+          const customInput = (document.getElementById('customReason') as HTMLInputElement)?.value?.trim();
+          if (!customInput) {
+            Swal.showValidationMessage('يرجى إدخال سبب الرفض');
+            return false;
+          }
+          return customInput;
         }
       });
 
@@ -414,12 +436,19 @@ export function RequestsManager() {
 
                 {/* Rejection Reason */}
                 {request.status === 'rejected' && request.rejectionReason && (
-                  <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-3">
+                  <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
                     <div className="flex items-start">
-                      <MessageSquare className="h-4 w-4 text-red-600 mt-0.5 ml-2 flex-shrink-0" />
-                      <div>
-                        <div className="text-sm font-medium text-red-800">سبب الرفض:</div>
-                        <div className="text-sm text-red-700">{request.rejectionReason}</div>
+                      <MessageSquare className="h-5 w-5 text-red-600 mt-0.5 ml-2 flex-shrink-0" />
+                      <div className="flex-1">
+                        <div className="text-sm font-semibold text-red-800 mb-1">سبب الرفض:</div>
+                        <div className="text-sm text-red-700 bg-white rounded p-2 border border-red-100">
+                          {request.rejectionReason}
+                        </div>
+                        {request.processedAt && (
+                          <div className="text-xs text-red-600 mt-2">
+                            تم الرفض في: {formatDate(request.processedAt)}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

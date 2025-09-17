@@ -293,12 +293,19 @@ export function UserRequestsList() {
 
                 {/* Rejection Reason */}
                 {request.status === 'rejected' && request.rejectionReason && (
-                  <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-3">
+                  <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
                     <div className="flex items-start">
-                      <MessageSquare className="h-4 w-4 text-red-600 mt-0.5 ml-2 flex-shrink-0" />
-                      <div>
-                        <div className="text-sm font-medium text-red-800">سبب الرفض:</div>
-                        <div className="text-sm text-red-700">{request.rejectionReason}</div>
+                      <MessageSquare className="h-5 w-5 text-red-600 mt-0.5 ml-2 flex-shrink-0" />
+                      <div className="flex-1">
+                        <div className="text-sm font-semibold text-red-800 mb-1">سبب الرفض:</div>
+                        <div className="text-sm text-red-700 bg-white rounded p-2 border border-red-100">
+                          {request.rejectionReason}
+                        </div>
+                        {request.processedAt && (
+                          <div className="text-xs text-red-600 mt-2">
+                            تم الرفض في: {formatDate(request.processedAt)}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -308,6 +315,29 @@ export function UserRequestsList() {
                 {request.processedAt && request.processedBy && (
                   <div className="mt-4 text-xs text-gray-500">
                     تم المعالجة بواسطة {request.processedBy} في {formatDate(request.processedAt)}
+                  </div>
+                )}
+
+                {/* Actions for rejected requests */}
+                {request.status === 'rejected' && (
+                  <div className="mt-4 pt-4 border-t border-gray-200">
+                    <button
+                      onClick={() => {
+                        // Reset form with current request data
+                        setNewRequest({
+                          lineId: request.lineId,
+                          type: request.type,
+                          amount: request.amount,
+                          customerWalletNumber: request.customerWalletNumber || '',
+                          customerName: request.customerName
+                        });
+                        setShowNewRequestForm(true);
+                      }}
+                      className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center"
+                    >
+                      <Plus className="h-4 w-4 ml-2" />
+                      إعادة فتح الطلب
+                    </button>
                   </div>
                 )}
               </div>
