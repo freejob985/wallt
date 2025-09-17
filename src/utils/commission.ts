@@ -70,7 +70,7 @@ export function calculateCommission(
   if (!applicableRule) {
     return {
       commission: 0,
-      customerReceives: amount, // العميل يستلم المبلغ كاملاً بدون خصم العمولة
+      customerReceives: amount,
       commissionRule: undefined
     };
   }
@@ -82,7 +82,7 @@ export function calculateCommission(
     commission = applicableRule.value;
   }
 
-  // العميل يستلم المبلغ كاملاً - العمولة منفصلة ولا تخصم من المبلغ
+  // العميل يستلم المبلغ بعد خصم العمولة
   const customerReceives = amount - commission;
 
   return {

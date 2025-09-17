@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { X, Share2, Copy, MessageCircle, Link, QrCode } from 'lucide-react';
-import { Transaction, Line, Wallet } from '../../types';
-import { formatDate, formatCurrency } from '../../utils/dateUtils';
-import { generateQRCode } from '../../utils/export';
-import { showSuccess, showError } from '../../utils/toast';
+import React, { useState } from "react";
+import { X, Share2, Copy, MessageCircle, Link, QrCode } from "lucide-react";
+import { Transaction, Line, Wallet } from "../../types";
+import { formatDate, formatCurrency } from "../../utils/dateUtils";
+import { generateQRCode } from "../../utils/export";
+import { showSuccess, showError } from "../../utils/toast";
 
 interface TransactionShareModalProps {
   transaction: Transaction;
@@ -12,48 +12,56 @@ interface TransactionShareModalProps {
   onClose: () => void;
 }
 
-export function TransactionShareModal({ 
-  transaction, 
-  line, 
-  wallet, 
-  onClose 
+export function TransactionShareModal({
+  transaction,
+  line,
+  wallet,
+  onClose,
 }: TransactionShareModalProps) {
-  const [qrCode, setQrCode] = useState<string>('');
+  const [qrCode, setQrCode] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [shareText, setShareText] = useState<string>("");
+  const [shareUrl, setShareUrl] = useState<string>("");
 
   React.useEffect(() => {
-    generateQR();
-  }, []);
+    initializeShare();
+  }, [initializeShare]);
 
-  const generateQR = async () => {
+  const initializeShare = async () => {
     setLoading(true);
     try {
-      const shareUrl = generateShareUrl();
-      const qr = await generateQRCode(shareUrl);
+      const url = await generateShareUrl();
+      setShareUrl(url);
+
+      const text = await generateShareText();
+      setShareText(text);
+
+      const qr = await generateQRCode(url);
       setQrCode(qr);
     } catch (error) {
-      console.error('Error generating QR code:', error);
+      console.error("Error initializing share:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const generateShareUrl = () => {
-    const baseUrl = window.location.origin;
-    const params = new URLSearchParams({
-      id: transaction.id,
-      type: transaction.type,
-      amount: transaction.amount.toString(),
-      line: line.phoneNumber,
-      wallet: wallet.name,
-      customer: transaction.customerName,
-      date: transaction.createdAt
-    });
-    return `${baseUrl}/share/transaction?${params.toString()}`;
+  const generateShareUrl = async () => {
+    try {
+      // Import the function here to avoid circular dependencies
+      const { generateShareableLink } = await import("../../utils/export");
+      return await generateShareableLink(transaction.id);
+    } catch (error) {
+      console.error("Error generating short URL:", error);
+      // Fallback to long URL
+      const baseUrl = window.location.origin;
+      return `${baseUrl}/transaction/${transaction.id}`;
+    }
   };
 
-  const generateShareText = () => {
-    const typeText = transaction.type === 'withdraw' ? 'سحب' : 'إيداع';
+  const generateShareText = async () => {
+    const typeText = transaction.type === "withdraw" ? "سحب" : "إيداع";
+    const shareUrl = await generateShareUrl();
+
     return `
 🏦 تفاصيل العملية
 
@@ -64,45 +72,49 @@ export function TransactionShareModal({
 💸 العمولة: ${formatCurrency(transaction.commission)}
 ✅ يستلم العميل: ${formatCurrency(transaction.customerReceives)}
 👤 اسم العميل: ${transaction.customerName}
-📞 رقم العميل: ${transaction.customerWalletNumber || 'غير محدد'}
+📞 رقم العميل: ${transaction.customerWalletNumber || "غير محدد"}
 📅 التاريخ: ${formatDate(transaction.createdAt)}
-📋 الحالة: ${transaction.deliveryStatus === 'delivered' ? 'تم التسليم ✅' : 'لم يتم التسليم ⏳'}
-${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ''}
+📋 الحالة: ${
+      transaction.deliveryStatus === "delivered"
+        ? "تم التسليم ✅"
+        : "لم يتم التسليم ⏳"
+    }
+${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ""}
 
-🔗 رابط التفاصيل: ${generateShareUrl()}
+🔗 رابط التفاصيل: ${shareUrl}
 
 نظام إدارة المحافظ 💼
     `.trim();
   };
 
   const handleWhatsAppShare = () => {
-    const text = generateShareText();
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(whatsappUrl, '_blank');
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(whatsappUrl, "_blank");
   };
 
   const handleCopyText = async () => {
     try {
-      await navigator.clipboard.writeText(generateShareText());
-      showSuccess('تم نسخ النص بنجاح');
+      await navigator.clipboard.writeText(shareText);
+      showSuccess("تم نسخ النص بنجاح");
     } catch (error) {
-      showError('فشل في نسخ النص');
+      showError("فشل في نسخ النص");
     }
   };
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(generateShareUrl());
-      showSuccess('تم نسخ الرابط بنجاح');
+      await navigator.clipboard.writeText(shareUrl);
+      showSuccess("تم نسخ الرابط القصير بنجاح");
     } catch (error) {
-      showError('فشل في نسخ الرابط');
+      showError("فشل في نسخ الرابط");
     }
   };
 
   const handleTelegramShare = () => {
-    const text = generateShareText();
-    const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(generateShareUrl())}&text=${encodeURIComponent(text)}`;
-    window.open(telegramUrl, '_blank');
+    const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(
+      shareUrl
+    )}&text=${encodeURIComponent(shareText)}`;
+    window.open(telegramUrl, "_blank");
   };
 
   return (
@@ -125,12 +137,14 @@ ${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ''}
           {/* Transaction Summary */}
           <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 border">
             <div className="text-center">
-              <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium mb-2 ${
-                transaction.type === 'withdraw' 
-                  ? 'bg-red-100 text-red-800' 
-                  : 'bg-green-100 text-green-800'
-              }`}>
-                {transaction.type === 'withdraw' ? '📤 سحب' : '📥 إيداع'}
+              <div
+                className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium mb-2 ${
+                  transaction.type === "withdraw"
+                    ? "bg-red-100 text-red-800"
+                    : "bg-green-100 text-green-800"
+                }`}
+              >
+                {transaction.type === "withdraw" ? "📤 سحب" : "📥 إيداع"}
               </div>
               <div className="text-2xl font-bold text-gray-900 mb-1">
                 {formatCurrency(transaction.amount)}
@@ -163,7 +177,7 @@ ${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ''}
           {/* Share Options */}
           <div className="space-y-3">
             <h4 className="font-medium text-gray-900">خيارات المشاركة:</h4>
-            
+
             <button
               onClick={handleWhatsAppShare}
               className="w-full flex items-center justify-center px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
@@ -203,7 +217,7 @@ ${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ''}
           <div className="bg-gray-50 rounded-lg p-4">
             <h4 className="font-medium text-gray-900 mb-2">معاينة النص:</h4>
             <div className="text-sm text-gray-700 whitespace-pre-line max-h-32 overflow-y-auto">
-              {generateShareText()}
+              {shareText}
             </div>
           </div>
         </div>

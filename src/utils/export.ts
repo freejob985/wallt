@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import QRCode from 'qrcode';
 import { Transaction, Line, Wallet } from '../types';
 import { formatDate, formatCurrency } from './dateUtils';
+import { createShortUrl } from './urlShortener';
 
 // Generate QR Code for transaction
 export const generateQRCode = async (data: string): Promise<string> => {
@@ -21,15 +22,28 @@ export const generateQRCode = async (data: string): Promise<string> => {
   }
 };
 
-// Generate shareable link for transaction
-export const generateShareableLink = (transactionId: string): string => {
+// Generate shareable link for transaction (short URL)
+export const generateShareableLink = async (transactionId: string): Promise<string> => {
+  try {
+    return await createShortUrl(transactionId);
+  } catch (error) {
+    console.error('Error creating short URL, falling back to long URL:', error);
+    const baseUrl = window.location.origin;
+    return `${baseUrl}/transaction/${transactionId}`;
+  }
+};
+
+// Generate long shareable link for transaction (fallback)
+export const generateLongShareableLink = (transactionId: string): string => {
   const baseUrl = window.location.origin;
   return `${baseUrl}/transaction/${transactionId}`;
 };
 
-// Generate WhatsApp share link
-export const generateWhatsAppLink = (transaction: Transaction, line: Line, wallet: Wallet): string => {
+// Generate WhatsApp share link with short URL
+export const generateWhatsAppLink = async (transaction: Transaction, line: Line, wallet: Wallet): Promise<string> => {
   const typeText = transaction.type === 'withdraw' ? 'سحب' : 'إيداع';
+  const shortUrl = await generateShareableLink(transaction.id);
+  
   const message = `
 🏦 تفاصيل العملية
 
@@ -42,10 +56,12 @@ export const generateWhatsAppLink = (transaction: Transaction, line: Line, walle
 👤 اسم العميل: ${transaction.customerName}
 📞 رقم العميل: ${transaction.customerWalletNumber || 'غير محدد'}
 📅 التاريخ: ${formatDate(transaction.createdAt)}
-📋 الحالة: ${transaction.deliveryStatus === 'delivered' ? 'تم التسليم' : 'لم يتم التسليم'}
+📋 الحالة: ${transaction.deliveryStatus === 'delivered' ? 'تم التسليم ✅' : 'لم يتم التسليم ⏳'}
 ${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ''}
 
-🔗 رابط التفاصيل: ${generateShareableLink(transaction.id)}
+🔗 رابط التفاصيل: ${shortUrl}
+
+نظام إدارة المحافظ 💼
   `.trim();
 
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
@@ -71,8 +87,9 @@ export const exportTransactionToPDF = async (
     pdf.setFontSize(20);
     pdf.text('تفاصيل العملية', 105, 20, { align: 'center' });
     
-    // QR Code
-    const qrCode = await generateQRCode(generateShareableLink(transaction.id));
+    // QR Code with short URL
+    const shortUrl = await generateShareableLink(transaction.id);
+    const qrCode = await generateQRCode(shortUrl);
     if (qrCode) {
       pdf.addImage(qrCode, 'PNG', 160, 30, 30, 30);
     }
@@ -161,13 +178,15 @@ export const exportTransactionsToExcel = (
   }
 };
 
-// Copy transaction details to clipboard
+// Copy transaction details to clipboard with short URL
 export const copyTransactionDetails = async (
   transaction: Transaction,
   line: Line,
   wallet: Wallet
 ): Promise<void> => {
   const typeText = transaction.type === 'withdraw' ? 'سحب' : 'إيداع';
+  const shortUrl = await generateShareableLink(transaction.id);
+  
   const details = `
 تفاصيل العملية
 
@@ -183,6 +202,8 @@ export const copyTransactionDetails = async (
 التاريخ: ${formatDate(transaction.createdAt)}
 الحالة: ${transaction.deliveryStatus === 'delivered' ? 'تم التسليم' : 'لم يتم التسليم'}
 ${transaction.notes ? `ملاحظات: ${transaction.notes}` : ''}
+
+🔗 الرابط: ${shortUrl}
   `.trim();
 
   try {

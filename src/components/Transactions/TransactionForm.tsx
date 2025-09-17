@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, AlertTriangle, Calculator, Loader2, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { X, AlertTriangle, Calculator, Loader2, ArrowUpRight, ArrowDownLeft, Edit3 } from 'lucide-react';
 import { Line, Wallet, CommissionRule } from '../../types';
 import { calculateCommission, formatCurrency } from '../../utils/commission';
 import { showTransactionConfirm } from '../../utils/toast';
@@ -22,6 +22,12 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
     notes: ''
   });
 
+  const [manualCommission, setManualCommission] = useState({
+    enabled: false,
+    value: 0,
+    type: 'fixed' as 'fixed' | 'percentage'
+  });
+
   const [calculation, setCalculation] = useState({
     commission: 0,
     customerReceives: 0,
@@ -33,12 +39,28 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
 
   useEffect(() => {
     if (formData.amount > 0) {
-      const calc = calculateCommission(formData.amount, formData.type, commissionRules);
+      let calc;
+      if (manualCommission.enabled) {
+        // حساب العمولة يدوياً
+        let commission = 0;
+        if (manualCommission.type === 'percentage') {
+          commission = (formData.amount * manualCommission.value) / 100;
+        } else {
+          commission = manualCommission.value;
+        }
+        calc = {
+          commission,
+          customerReceives: formData.amount - commission,
+          commissionRule: undefined
+        };
+      } else {
+        calc = calculateCommission(formData.amount, formData.type, commissionRules);
+      }
       setCalculation(calc);
     } else {
       setCalculation({ commission: 0, customerReceives: 0, commissionRule: undefined });
     }
-  }, [formData.amount, formData.type, commissionRules]);
+  }, [formData.amount, formData.type, commissionRules, manualCommission]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,10 +182,83 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
 
           {/* Commission Calculation */}
           {formData.amount > 0 && (
-            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
+            <div className="space-y-4">
+              {/* Manual Commission Toggle */}
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="manualCommission"
+                    checked={manualCommission.enabled}
+                    onChange={(e) => setManualCommission({...manualCommission, enabled: e.target.checked})}
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="manualCommission" className="mr-2 text-sm font-medium text-gray-700">
+                    تحديد العمولة يدوياً
+                  </label>
+                </div>
+                <Edit3 className="h-4 w-4 text-gray-400" />
+              </div>
+
+              {/* Manual Commission Input */}
+              {manualCommission.enabled && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                  <h4 className="font-medium text-yellow-900 mb-3">تحديد العمولة يدوياً</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-sm font-medium text-yellow-800 mb-1">
+                        نوع العمولة
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setManualCommission({...manualCommission, type: 'percentage'})}
+                          className={`p-2 rounded text-sm transition-all ${
+                            manualCommission.type === 'percentage'
+                              ? 'bg-yellow-200 text-yellow-900 font-medium'
+                              : 'bg-white text-yellow-700 hover:bg-yellow-100'
+                          }`}
+                        >
+                          نسبة مئوية
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setManualCommission({...manualCommission, type: 'fixed'})}
+                          className={`p-2 rounded text-sm transition-all ${
+                            manualCommission.type === 'fixed'
+                              ? 'bg-yellow-200 text-yellow-900 font-medium'
+                              : 'bg-white text-yellow-700 hover:bg-yellow-100'
+                          }`}
+                        >
+                          مبلغ ثابت
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-yellow-800 mb-1">
+                        قيمة العمولة
+                      </label>
+                      <input
+                        type="number"
+                        value={manualCommission.value || ''}
+                        onChange={(e) => setManualCommission({...manualCommission, value: Number(e.target.value)})}
+                        className="w-full px-3 py-2 border border-yellow-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                        placeholder={manualCommission.type === 'percentage' ? 'النسبة المئوية' : 'المبلغ بالجنيه'}
+                        min="0"
+                        step={manualCommission.type === 'percentage' ? '0.1' : '1'}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Commission Display */}
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
               <div className="flex items-center mb-2">
                 <Calculator className="h-5 w-5 text-blue-600 ml-2" />
-                <span className="font-semibold text-blue-900">حساب العمولة</span>
+                <span className="font-semibold text-blue-900">
+                  {manualCommission.enabled ? 'عمولة يدوية' : 'حساب العمولة التلقائي'}
+                </span>
               </div>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -180,8 +275,9 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
                 </div>
               </div>
               <div className="mt-3 text-xs text-blue-600 bg-blue-100 rounded px-2 py-1">
-                💡 العمولة محسوبة تلقائياً حسب قواعد النظام
+                💡 {manualCommission.enabled ? 'تم تحديد العمولة يدوياً' : 'العمولة محسوبة تلقائياً حسب قواعد النظام'}
               </div>
+            </div>
             </div>
           )}
 

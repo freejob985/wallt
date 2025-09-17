@@ -11,6 +11,7 @@ import { WalletManager } from './components/Wallets/WalletManager';
 import { LineManager } from './components/Lines/LineManager';
 import { TransactionManager } from './components/Transactions/TransactionManager';
 import { TransactionDetailsPage } from './components/Transactions/TransactionDetailsPage';
+import { ShortUrlRedirect } from './components/ShortUrl/ShortUrlRedirect';
 import { UserDashboard } from './components/Dashboard/UserDashboard';
 import { UserWalletView } from './components/Wallets/UserWalletView';
 import { UserRequestsList } from './components/Requests/UserRequestsList';
@@ -142,18 +143,17 @@ function AppContent() {
   );
 }
 
-function App() {
+export default function App() {
   return (
     <AuthProvider>
       <Router>
         <Toaster />
         <Routes>
           <Route path="/transaction/:transactionId" element={<TransactionDetailsPage />} />
+          <Route path="/s/:shortCode" element={<ShortUrlRedirect />} />
           <Route path="*" element={<AppContent />} />
         </Routes>
       </Router>
     </AuthProvider>
   );
 }
-
-export default App;

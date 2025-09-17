@@ -10,13 +10,15 @@ import {
   Trash2,
   Save,
   RefreshCw,
-  Calculator
+  Calculator,
+  Link2
 } from 'lucide-react';
 import { ref, get, set } from 'firebase/database';
 import { database } from '../../lib/firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { showSuccess, showError, confirmAction } from '../../utils/toast';
 import { CommissionManager } from './CommissionManager';
+import { ShortUrlManager } from '../ShortUrl/ShortUrlManager';
 
 interface SystemSettings {
   siteName: string;
@@ -184,6 +186,7 @@ export function SettingsManager() {
               { id: 'security', name: 'الأمان', icon: Shield },
               { id: 'notifications', name: 'الإشعارات', icon: Bell },
               { id: 'commission', name: 'العمولات', icon: Calculator },
+              { id: 'shortUrls', name: 'الروابط القصيرة', icon: Link2 },
               { id: 'data', name: 'البيانات', icon: Database }
             ].map((tab) => {
               const Icon = tab.icon;
@@ -354,6 +357,11 @@ export function SettingsManager() {
           {/* Commission Management */}
           {activeTab === 'commission' && (
             <CommissionManager />
+          )}
+
+          {/* Short URLs Management */}
+          {activeTab === 'shortUrls' && (
+            <ShortUrlManager />
           )}
 
           {/* Data Management */}

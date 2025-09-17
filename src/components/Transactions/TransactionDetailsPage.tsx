@@ -102,7 +102,7 @@ export function TransactionDetailsPage() {
     if (!transaction) return;
     
     try {
-      const shareUrl = generateShareableLink(transaction.id);
+      const shareUrl = await generateShareableLink(transaction.id);
       const qr = await generateQRCode(shareUrl);
       setQrCode(qr);
     } catch (error) {
@@ -122,11 +122,11 @@ export function TransactionDetailsPage() {
     }
   };
 
-  const handleShareWhatsApp = () => {
+  const handleShareWhatsApp = async () => {
     if (!transaction || !line || !wallet) return;
 
     try {
-      const whatsappUrl = generateWhatsAppLink(transaction, line, wallet);
+      const whatsappUrl = await generateWhatsAppLink(transaction, line, wallet);
       window.open(whatsappUrl, '_blank');
     } catch (error) {
       console.error('Error sharing WhatsApp:', error);
@@ -150,9 +150,9 @@ export function TransactionDetailsPage() {
     if (!transaction) return;
 
     try {
-      const shareUrl = generateShareableLink(transaction.id);
+      const shareUrl = await generateShareableLink(transaction.id);
       await navigator.clipboard.writeText(shareUrl);
-      showSuccess('تم نسخ الرابط بنجاح');
+      showSuccess('تم نسخ الرابط القصير بنجاح');
     } catch (error) {
       console.error('Error copying link:', error);
       showError('حدث خطأ أثناء نسخ الرابط');

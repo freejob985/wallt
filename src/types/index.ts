@@ -116,4 +116,12 @@ export interface NotificationData {
   data?: any;
   read: boolean;
   createdAt: string;
+}e
+xport interface ShortUrl {
+  id: string;
+  originalUrl: string;
+  shortCode: string;
+  transactionId: string;
+  createdAt: string;
+  clicks: number;
 }

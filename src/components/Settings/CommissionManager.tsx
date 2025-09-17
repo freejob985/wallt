@@ -401,9 +401,9 @@ export function CommissionManager() {
                 <div className="bg-gray-50 rounded-lg p-3">
                   <h4 className="font-medium text-gray-900 mb-2">معاينة العمولة:</h4>
                   <div className="space-y-1 text-sm text-gray-600">
-                    <div>على مبلغ 100 ج.م: {formatCurrency(calculatePreview(100))}</div>
-                    <div>على مبلغ 500 ج.م: {formatCurrency(calculatePreview(500))}</div>
-                    <div>على مبلغ 1000 ج.م: {formatCurrency(calculatePreview(1000))}</div>
+                    <div>على مبلغ 100 ج.م: عمولة {formatCurrency(calculatePreview(100))} - يستلم العميل {formatCurrency(100 - calculatePreview(100))}</div>
+                    <div>على مبلغ 500 ج.م: عمولة {formatCurrency(calculatePreview(500))} - يستلم العميل {formatCurrency(500 - calculatePreview(500))}</div>
+                    <div>على مبلغ 1000 ج.م: عمولة {formatCurrency(calculatePreview(1000))} - يستلم العميل {formatCurrency(1000 - calculatePreview(1000))}</div>
                   </div>
                 </div>
               )}

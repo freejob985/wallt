@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Transaction, Line, Wallet } from '../../types';
 import { formatDate, formatCurrency, formatTimeAgo } from '../../utils/dateUtils';
+import { ShortUrlDisplay } from '../ShortUrl/ShortUrlDisplay';
 
 interface TransactionCardProps {
   transaction: Transaction;
@@ -144,6 +145,18 @@ export function TransactionCard({
           <div className={`text-xs ${isToday ? 'text-green-600 font-medium' : 'text-gray-500'}`}>
             {formatTimeAgo(transaction.createdAt)}
             {isToday && ' ⚡'}
+          </div>
+        </div>
+
+        {/* Short URL Display */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-blue-700 font-medium">الرابط القصير:</span>
+            <ShortUrlDisplay 
+              transactionId={transaction.id} 
+              className="flex-1 justify-end"
+              showLabel={false}
+            />
           </div>
         </div>
 
