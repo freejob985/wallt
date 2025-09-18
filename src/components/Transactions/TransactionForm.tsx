@@ -1,18 +1,29 @@
 import React, { useState, useEffect } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { X, AlertTriangle, Calculator, Loader2, ArrowUpRight, ArrowDownLeft, Edit3 } from 'lucide-react';
-import { Line, Wallet, CommissionRule } from '../../types';
+import { Line, CommissionRule } from '../../types';
 import { calculateCommission, formatCurrency } from '../../utils/commission';
-import { showTransactionConfirm } from '../../utils/toast';
+import { showTransactionConfirm, showError } from '../../utils/toast';
 
 interface TransactionFormProps {
   line: Line;
-  wallet: Wallet;
   commissionRules: CommissionRule[];
-  onSave: (transaction: any) => void;
+  onSave: (transaction: {
+    lineId: string;
+    type: 'withdraw' | 'deposit';
+    amount: number;
+    commission: number;
+    customerReceives: number;
+    customerWalletNumber: string;
+    customerName: string;
+    deliveryStatus: 'delivered' | 'pending';
+    notes: string;
+    createdAt: string;
+  }) => void;
   onClose: () => void;
 }
 
-export function TransactionForm({ line, wallet, commissionRules, onSave, onClose }: TransactionFormProps) {
+export function TransactionForm({ line, commissionRules, onSave, onClose }: TransactionFormProps) {
   const [formData, setFormData] = useState({
     type: 'withdraw' as 'withdraw' | 'deposit',
     amount: 0,
@@ -34,8 +45,22 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
     commissionRule: undefined as CommissionRule | undefined
   });
 
-  const [showConfirmation, setShowConfirmation] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    onClose();
+  }, true);
+
+  // Auto-fill customer data when component loads
+  useEffect(() => {
+    // Set default customer name and wallet number
+    setFormData(prev => ({
+      ...prev,
+      customerName: line.owner.name,
+      customerWalletNumber: line.owner.mobile
+    }));
+  }, [line]);
 
   useEffect(() => {
     if (formData.amount > 0) {
@@ -56,7 +81,11 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
       } else {
         calc = calculateCommission(formData.amount, formData.type, commissionRules);
       }
-      setCalculation(calc);
+        setCalculation({
+          commission: calc.commission,
+          customerReceives: calc.customerReceives,
+          commissionRule: calc.commissionRule
+        });
     } else {
       setCalculation({ commission: 0, customerReceives: 0, commissionRule: undefined });
     }
@@ -354,6 +383,7 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 رقم محفظة العميل
+                <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
               </label>
               <input
                 type="text"
@@ -368,6 +398,7 @@ export function TransactionForm({ line, wallet, commissionRules, onSave, onClose
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 اسم العميل
+                <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
               </label>
               <input
                 type="text"

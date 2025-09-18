@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { Plus, Filter, Star, Grid3X3, Search } from 'lucide-react';
 import { ref, get, set, push, remove } from 'firebase/database';
 import { database } from '../../lib/firebase';
@@ -6,7 +7,7 @@ import { Line, Wallet, CommissionRule, Transaction } from '../../types';
 import { LineCard } from './LineCard';
 import { LineForm } from './LineForm';
 import { TransactionForm } from '../Transactions/TransactionForm';
-import { defaultCommissionRules } from '../../utils/commission';
+import { defaultCommissionRules, calculateCommission } from '../../utils/commission';
 import { showSuccess, showError, confirmDelete } from '../../utils/toast';
 import { isDateToday, isDateThisMonth, isDateThisYear } from '../../utils/dateUtils';
 
@@ -24,6 +25,18 @@ export function LineManager() {
   const [showTransactionForm, setShowTransactionForm] = useState(false);
   const [selectedLineForTransaction, setSelectedLineForTransaction] = useState<Line | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Handle ESC key for modals
+  useEscapeKey(() => {
+    if (showForm) {
+      setShowForm(false);
+      setEditingLine(null);
+    }
+    if (showTransactionForm) {
+      setShowTransactionForm(false);
+      setSelectedLineForTransaction(null);
+    }
+  }, showForm || showTransactionForm);
   const [itemsPerRow, setItemsPerRow] = useState(3);
 
   const gridClasses = {
@@ -38,10 +51,6 @@ export function LineManager() {
   useEffect(() => {
     loadData();
   }, []);
-
-  useEffect(() => {
-    filterLines();
-  }, [lines, selectedWallet, showStarredOnly, searchTerm]);
 
   const loadData = async () => {
     try {
@@ -102,7 +111,7 @@ export function LineManager() {
         
         // Save to database
         const rulesRef = ref(database, 'commissionRules');
-        const rulesToSave: Record<string, any> = {};
+        const rulesToSave: Record<string, CommissionRule> = {};
         defaultRules.forEach(rule => {
           rulesToSave[rule.id] = rule;
         });
@@ -116,7 +125,7 @@ export function LineManager() {
     }
   };
 
-  const filterLines = () => {
+  const filterLines = useCallback(() => {
     let filtered = lines;
     
     if (selectedWallet) {
@@ -144,7 +153,11 @@ export function LineManager() {
     });
     
     setFilteredLines(filtered);
-  };
+  }, [lines, selectedWallet, showStarredOnly, searchTerm]);
+
+  useEffect(() => {
+    filterLines();
+  }, [filterLines]);
 
   const getWalletById = (walletId: string) => {
     return wallets.find(w => w.id === walletId);
@@ -262,7 +275,18 @@ export function LineManager() {
     setShowTransactionForm(true);
   };
 
-  const handleSaveTransaction = async (transactionData: any) => {
+  const handleSaveTransaction = async (transactionData: {
+    lineId: string;
+    type: 'withdraw' | 'deposit';
+    amount: number;
+    commission: number;
+    customerReceives: number;
+    customerWalletNumber: string;
+    customerName: string;
+    deliveryStatus: 'delivered' | 'pending';
+    notes: string;
+    createdAt: string;
+  }) => {
     try {
       // إعادة حساب العمولة للتأكد من صحتها
       const recalculatedCommission = calculateCommission(
@@ -454,7 +478,6 @@ export function LineManager() {
       {showTransactionForm && selectedLineForTransaction && (
         <TransactionForm
           line={selectedLineForTransaction}
-          wallet={getWalletById(selectedLineForTransaction.walletId)!}
           commissionRules={commissionRules}
           onSave={handleSaveTransaction}
           onClose={() => {

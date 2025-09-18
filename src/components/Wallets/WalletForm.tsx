@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { X, Eye } from 'lucide-react';
 import { Wallet } from '../../types';
 
@@ -12,6 +13,11 @@ const defaultIcons = ['📱', '💳', '💰', '🏦', '💸', '🎯', '🔥', '�
 const defaultColors = ['#E60012', '#00B04F', '#FF6B35', '#1B365D', '#9C27B0', '#FF9800', '#4CAF50', '#2196F3'];
 
 export function WalletForm({ wallet, onSave, onClose }: WalletFormProps) {
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    onClose();
+  }, true);
+
   const [formData, setFormData] = useState({
     name: '',
     icon: '💳',

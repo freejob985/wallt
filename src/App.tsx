@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -19,6 +19,7 @@ import { UserStatistics } from './components/Statistics/UserStatistics';
 import { StatisticsManager } from './components/Statistics/StatisticsManager';
 import { SettingsManager } from './components/Settings/SettingsManager';
 import { RequestsManager } from './components/Requests/RequestsManager';
+import { UsersDashboard } from './components/Users/UsersDashboard';
 import { 
   Wallet, 
   Phone, 
@@ -31,7 +32,7 @@ import {
 } from 'lucide-react';
 
 function AppContent() {
-  const { currentUser, userData, loading } = useAuth();
+  const { currentUser, userData, loading, loginAsUser } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const location = useLocation();
@@ -48,6 +49,7 @@ function AppContent() {
     { id: 'starred', name: 'الخطوط المميزة', icon: Star },
     { id: 'transactions', name: 'العمليات', icon: ArrowUpDown },
     { id: 'requests', name: 'طلبات المستخدمين', icon: Users },
+    { id: 'users', name: 'إدارة المستخدمين', icon: Users },
     { id: 'statistics', name: 'الإحصائيات', icon: BarChart3 },
     { id: 'settings', name: 'الإعدادات', icon: Settings },
   ];
@@ -109,6 +111,8 @@ function AppContent() {
         return <TransactionManager />;
       case 'requests':
         return <RequestsManager />;
+      case 'users':
+        return <UsersDashboard onUserLogin={loginAsUser} />;
       case 'statistics':
         return <StatisticsManager />;
       case 'settings':

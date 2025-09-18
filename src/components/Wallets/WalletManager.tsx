@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { Plus, Smartphone } from 'lucide-react';
 import { ref, get, set, push, remove } from 'firebase/database';
 import { database } from '../../lib/firebase';
@@ -20,6 +21,14 @@ export function WalletManager() {
   const [showForm, setShowForm] = useState(false);
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    if (showForm) {
+      setShowForm(false);
+      setEditingWallet(null);
+    }
+  }, showForm);
 
   useEffect(() => {
     loadData();

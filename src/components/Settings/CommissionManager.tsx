@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { 
   Plus, 
   Edit, 
@@ -20,6 +21,14 @@ export function CommissionManager() {
   const [showForm, setShowForm] = useState(false);
   const [editingRule, setEditingRule] = useState<CommissionRule | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    if (showForm) {
+      setShowForm(false);
+      setEditingRule(null);
+    }
+  }, showForm);
   const [saving, setSaving] = useState(false);
 
   const [formData, setFormData] = useState({

@@ -9,6 +9,7 @@ interface AuthContextType {
   currentUser: FirebaseUser | null;
   userData: User | null;
   login: (username: string, password: string) => Promise<void>;
+  loginAsUser: (user: User) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
 }
@@ -80,6 +81,51 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  const loginAsUser = async (user: User) => {
+    try {
+      // Check if user is active and not blocked
+      if (!user.isActive) {
+        throw new Error('المستخدم غير مفعل');
+      }
+      
+      if (user.isBlocked) {
+        throw new Error('المستخدم محظور');
+      }
+      
+      // Create email from username
+      const email = `${user.username}@system.local`;
+      
+      // Try to sign in with Firebase Auth
+      try {
+        await signInWithEmailAndPassword(auth, email, '123456');
+      } catch (error: any) {
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+          // Create user in Firebase Auth if doesn't exist
+          try {
+            await createUserWithEmailAndPassword(auth, email, '123456');
+          } catch (createError: any) {
+            if (createError.code === 'auth/email-already-in-use') {
+              // User exists in Firebase Auth but password might be outdated, try with default password
+              await signInWithEmailAndPassword(auth, email, '123456');
+            } else {
+              throw createError;
+            }
+          }
+        } else if (error.code !== 'auth/email-already-in-use') {
+          throw error;
+        }
+      }
+      
+      // Update last login time
+      await set(ref(database, `users/${user.id}/lastLoginAt`), new Date().toISOString());
+      
+      showSuccess(`تم تسجيل الدخول كـ ${user.username} بنجاح`);
+    } catch (error: any) {
+      console.error('Login as user error:', error);
+      throw new Error(error.message || 'خطأ في تسجيل الدخول');
+    }
+  };
+
   const logout = async () => {
     await signOut(auth);
     showSuccess('تم تسجيل الخروج بنجاح');
@@ -126,6 +172,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
               password: '123456',
               mobile: '01000000000',
               role: 'admin',
+              isActive: true,
+              isBlocked: false,
               createdAt: new Date().toISOString()
             },
             'user': {
@@ -134,6 +182,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
               password: '123456',
               mobile: '01111111111', 
               role: 'user',
+              isActive: true,
+              isBlocked: false,
               createdAt: new Date().toISOString()
             }
           };
@@ -154,6 +204,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     currentUser,
     userData,
     login,
+    loginAsUser,
     logout,
     loading
   };

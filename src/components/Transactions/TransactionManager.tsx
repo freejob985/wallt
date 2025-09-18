@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { 
   Download, 
   FileText,
@@ -46,6 +47,17 @@ export function TransactionManager() {
     limit: 5,
     total: 0
   });
+
+  // Handle ESC key for modals
+  useEscapeKey(() => {
+    if (showDetails) {
+      setShowDetails(false);
+      setSelectedTransaction(null);
+    }
+    if (showShareModal) {
+      setShowShareModal(false);
+    }
+  }, showDetails || showShareModal);
 
   const loadData = async () => {
     try {

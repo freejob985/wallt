@@ -71,7 +71,35 @@ export interface User {
   username: string;
   mobile: string;
   role: 'admin' | 'user';
+  isActive: boolean;
+  isBlocked: boolean;
+  lastLoginAt?: string;
   createdAt: string;
+  createdBy?: string;
+  blockedAt?: string;
+  blockedBy?: string;
+  blockReason?: string;
+}
+
+export interface UserTransaction {
+  id: string;
+  userId: string;
+  transactionId: string;
+  type: 'withdraw' | 'deposit';
+  amount: number;
+  status: 'pending' | 'completed' | 'cancelled';
+  createdAt: string;
+}
+
+export interface UserStatistics {
+  userId: string;
+  totalTransactions: number;
+  totalAmount: number;
+  totalDeposits: number;
+  totalWithdrawals: number;
+  lastTransactionAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CommissionRule {

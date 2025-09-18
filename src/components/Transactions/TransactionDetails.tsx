@@ -1,4 +1,5 @@
 import React from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { X, Download, Share2, Copy, Calendar, User, Phone, CreditCard, DollarSign } from 'lucide-react';
 import { Transaction, Line, Wallet } from '../../types';
 import { formatDate, formatCurrency } from '../../utils/dateUtils';
@@ -22,6 +23,11 @@ export function TransactionDetails({
   onShareWhatsApp,
   onCopyDetails
 }: TransactionDetailsProps) {
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    onClose();
+  }, true);
+
   const isWithdraw = transaction.type === 'withdraw';
   const isDelivered = transaction.deliveryStatus === 'delivered';
 

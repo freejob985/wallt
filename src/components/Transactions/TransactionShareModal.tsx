@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { X, Share2, Copy, MessageCircle, Link, QrCode } from "lucide-react";
 import { Transaction, Line, Wallet } from "../../types";
 import { formatDate, formatCurrency } from "../../utils/dateUtils";
@@ -23,29 +24,12 @@ export function TransactionShareModal({
   const [shareText, setShareText] = useState<string>("");
   const [shareUrl, setShareUrl] = useState<string>("");
 
-  React.useEffect(() => {
-    initializeShare();
-  }, [initializeShare]);
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    onClose();
+  }, true);
 
-  const initializeShare = async () => {
-    setLoading(true);
-    try {
-      const url = await generateShareUrl();
-      setShareUrl(url);
-
-      const text = await generateShareText();
-      setShareText(text);
-
-      const qr = await generateQRCode(url);
-      setQrCode(qr);
-    } catch (error) {
-      console.error("Error initializing share:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const generateShareUrl = async () => {
+  const generateShareUrl = useCallback(async () => {
     try {
       // Import the function here to avoid circular dependencies
       const { generateShareableLink } = await import("../../utils/export");
@@ -56,9 +40,9 @@ export function TransactionShareModal({
       const baseUrl = window.location.origin;
       return `${baseUrl}/transaction/${transaction.id}`;
     }
-  };
+  }, [transaction.id]);
 
-  const generateShareText = async () => {
+  const generateShareText = useCallback(async () => {
     const typeText = transaction.type === "withdraw" ? "سحب" : "إيداع";
     const shareUrl = await generateShareUrl();
 
@@ -85,7 +69,30 @@ ${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ""}
 
 نظام إدارة المحافظ 💼
     `.trim();
-  };
+  }, [transaction, line, wallet, generateShareUrl]);
+
+  const initializeShare = useCallback(async () => {
+    setLoading(true);
+    try {
+      const url = await generateShareUrl();
+      setShareUrl(url);
+
+      const text = await generateShareText();
+      setShareText(text);
+
+      const qr = await generateQRCode(url);
+      setQrCode(qr);
+    } catch (error) {
+      console.error("Error initializing share:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [generateShareUrl, generateShareText]);
+
+  useEffect(() => {
+    initializeShare();
+  }, [initializeShare]);
+
 
   const handleWhatsAppShare = () => {
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
@@ -96,7 +103,7 @@ ${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ""}
     try {
       await navigator.clipboard.writeText(shareText);
       showSuccess("تم نسخ النص بنجاح");
-    } catch (error) {
+    } catch {
       showError("فشل في نسخ النص");
     }
   };
@@ -105,7 +112,7 @@ ${transaction.notes ? `📝 ملاحظات: ${transaction.notes}` : ""}
     try {
       await navigator.clipboard.writeText(shareUrl);
       showSuccess("تم نسخ الرابط القصير بنجاح");
-    } catch (error) {
+    } catch {
       showError("فشل في نسخ الرابط");
     }
   };

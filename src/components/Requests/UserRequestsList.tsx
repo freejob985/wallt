@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { 
   Plus, 
   Clock, 
@@ -6,7 +7,6 @@ import {
   XCircle, 
   ArrowUpDown,
   Calendar,
-  User,
   MessageSquare,
   Filter
 } from 'lucide-react';
@@ -27,6 +27,13 @@ export function UserRequestsList() {
   const [showNewRequestForm, setShowNewRequestForm] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    if (showNewRequestForm) {
+      setShowNewRequestForm(false);
+    }
+  }, showNewRequestForm);
+
   const [newRequest, setNewRequest] = useState({
     lineId: '',
     type: 'withdraw' as 'withdraw' | 'deposit',
@@ -35,15 +42,7 @@ export function UserRequestsList() {
     customerName: ''
   });
 
-  useEffect(() => {
-    loadData();
-  }, [userData]);
-
-  useEffect(() => {
-    filterRequests();
-  }, [requests, statusFilter]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!userData) return;
     
     try {
@@ -88,9 +87,9 @@ export function UserRequestsList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userData]);
 
-  const filterRequests = () => {
+  const filterRequests = useCallback(() => {
     let filtered = requests;
     
     if (statusFilter) {
@@ -98,7 +97,29 @@ export function UserRequestsList() {
     }
     
     setFilteredRequests(filtered);
-  };
+  }, [requests, statusFilter]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    filterRequests();
+  }, [filterRequests]);
+
+  // Auto-fill customer data when line is selected
+  useEffect(() => {
+    if (newRequest.lineId) {
+      const selectedLine = lines.find(line => line.id === newRequest.lineId);
+      if (selectedLine) {
+        setNewRequest(prev => ({
+          ...prev,
+          customerName: selectedLine.owner.name,
+          customerWalletNumber: selectedLine.owner.mobile
+        }));
+      }
+    }
+  }, [newRequest.lineId, lines]);
 
   const getLineById = (lineId: string) => {
     return lines.find(l => l.id === lineId);
@@ -447,12 +468,13 @@ export function UserRequestsList() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   اسم العميل *
+                  <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
                 </label>
                 <input
                   type="text"
                   value={newRequest.customerName}
                   onChange={(e) => setNewRequest({...newRequest, customerName: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-blue-50"
                   placeholder="أدخل اسم العميل"
                   required
                   dir="rtl"
@@ -462,12 +484,13 @@ export function UserRequestsList() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   رقم محفظة العميل
+                  <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
                 </label>
                 <input
                   type="text"
                   value={newRequest.customerWalletNumber}
                   onChange={(e) => setNewRequest({...newRequest, customerWalletNumber: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-blue-50"
                   placeholder="01xxxxxxxxx"
                   dir="ltr"
                 />

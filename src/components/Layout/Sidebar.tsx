@@ -27,6 +27,7 @@ export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
     { id: 'starred', name: 'الخطوط المميزة', icon: Star },
     { id: 'transactions', name: 'العمليات', icon: ArrowUpDown },
     { id: 'requests', name: 'طلبات المستخدمين', icon: Users },
+    { id: 'users', name: 'إدارة المستخدمين', icon: Users },
     { id: 'statistics', name: 'الإحصائيات', icon: BarChart3 },
     { id: 'settings', name: 'الإعدادات', icon: Settings },
   ];

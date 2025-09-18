@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { X } from 'lucide-react';
 import { Line, Wallet } from '../../types';
 
@@ -10,6 +11,11 @@ interface LineFormProps {
 }
 
 export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
+  // Handle ESC key for modal
+  useEscapeKey(() => {
+    onClose();
+  }, true);
+
   const [formData, setFormData] = useState({
     phoneNumber: '',
     walletId: '',

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import Swal from 'sweetalert2';
 import { 
   Clock, 
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 import { ref, get, set, push } from 'firebase/database';
 import { database } from '../../lib/firebase';
-import { TransactionRequest, Line, Wallet, Transaction } from '../../types';
+import { TransactionRequest, Line, Wallet, Transaction, CommissionRule } from '../../types';
 import { formatDate, formatCurrency, formatTimeAgo } from '../../utils/dateUtils';
 import { showSuccess, showError, confirmAction } from '../../utils/toast';
 import { calculateCommission } from '../../utils/commission';
@@ -27,6 +28,11 @@ export function RequestsManager() {
   const [statusFilter, setStatusFilter] = useState<string>('pending');
   const [loading, setLoading] = useState(true);
   const [processingRequest, setProcessingRequest] = useState<string | null>(null);
+
+  // Handle ESC key for modals (if any exist)
+  useEscapeKey(() => {
+    // Add modal close logic here if modals are added later
+  }, false);
 
   // Quick rejection reasons
   const quickReasons = [
@@ -41,14 +47,6 @@ export function RequestsManager() {
     'المبلغ غير مسموح',
     'طلب خارج أوقات العمل'
   ];
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  useEffect(() => {
-    filterRequests();
-  }, [requests, statusFilter]);
 
   const loadData = async () => {
     try {
@@ -97,7 +95,7 @@ export function RequestsManager() {
     }
   };
 
-  const filterRequests = () => {
+  const filterRequests = useCallback(() => {
     let filtered = requests;
     
     if (statusFilter) {
@@ -105,7 +103,15 @@ export function RequestsManager() {
     }
     
     setFilteredRequests(filtered);
-  };
+  }, [requests, statusFilter]);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    filterRequests();
+  }, [filterRequests]);
 
   const getLineById = (lineId: string) => {
     return lines.find(l => l.id === lineId);
@@ -132,7 +138,7 @@ export function RequestsManager() {
       // Load commission rules
       const rulesRef = ref(database, 'commissionRules');
       const rulesSnapshot = await get(rulesRef);
-      let commissionRules: any[] = [];
+      let commissionRules: CommissionRule[] = [];
       
       if (rulesSnapshot.exists()) {
         const rulesData = rulesSnapshot.val();
@@ -188,32 +194,16 @@ export function RequestsManager() {
     
     if (!rejectionReason) {
       // Show quick reasons dialog
-      const reasonsHtml = quickReasons.map((r, i) => 
-        `<button type="button" onclick="selectReason('${r.replace(/'/g, "\\'")}', event)" class="block w-full text-right p-2 hover:bg-gray-100 rounded transition-colors">${r}</button>`
-      ).join('');
-      
       const dialogHtml = `
         <div class="text-right mb-4">
           <p class="mb-2 font-medium text-gray-700">اختر سبب الرفض:</p>
-          <div class="border rounded p-2 max-h-40 overflow-y-auto bg-gray-50">
-            ${reasonsHtml}
+          <div class="border rounded p-2 max-h-40 overflow-y-auto bg-gray-50" id="reasonsContainer">
+            ${quickReasons.map((r) => 
+              `<button type="button" class="reason-btn block w-full text-right p-2 hover:bg-gray-100 rounded transition-colors" data-reason="${r}">${r}</button>`
+            ).join('')}
           </div>
         </div>
         <input id="customReason" class="swal2-input" placeholder="أو اكتب سبب مخصص..." style="text-align: right;" dir="rtl">
-        <script>
-          window.selectReason = function(reason, event) {
-            document.getElementById('customReason').value = reason;
-            // Highlight selected reason
-            document.querySelectorAll('button[onclick^="selectReason"]').forEach(btn => {
-              btn.classList.remove('bg-blue-100', 'text-blue-800');
-              btn.classList.add('hover:bg-gray-100');
-            });
-            if (event && event.target) {
-              event.target.classList.add('bg-blue-100', 'text-blue-800');
-              event.target.classList.remove('hover:bg-gray-100');
-            }
-          };
-        </script>
       `;
 
       const { value: customReason } = await Swal.fire({
@@ -224,6 +214,28 @@ export function RequestsManager() {
         cancelButtonText: 'إلغاء',
         confirmButtonColor: '#ef4444',
         cancelButtonColor: '#6b7280',
+        didOpen: () => {
+          // Add event listeners after the modal opens
+          const reasonButtons = document.querySelectorAll('.reason-btn');
+          const customInput = document.getElementById('customReason') as HTMLInputElement;
+          
+          reasonButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+              const reason = btn.getAttribute('data-reason');
+              if (reason && customInput) {
+                customInput.value = reason;
+                
+                // Highlight selected reason
+                reasonButtons.forEach(b => {
+                  b.classList.remove('bg-blue-100', 'text-blue-800');
+                  b.classList.add('hover:bg-gray-100');
+                });
+                btn.classList.add('bg-blue-100', 'text-blue-800');
+                btn.classList.remove('hover:bg-gray-100');
+              }
+            });
+          });
+        },
         preConfirm: () => {
           const customInput = (document.getElementById('customReason') as HTMLInputElement)?.value?.trim();
           if (!customInput) {
