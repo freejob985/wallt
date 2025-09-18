@@ -8,7 +8,9 @@ import {
   ArrowUpDown,
   Calendar,
   MessageSquare,
-  Filter
+  Filter,
+  User,
+  X
 } from 'lucide-react';
 import { ref, get, push, set } from 'firebase/database';
 import { database } from '../../lib/firebase';
@@ -16,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { TransactionRequest, Line, Wallet } from '../../types';
 import { formatDate, formatCurrency, formatTimeAgo } from '../../utils/dateUtils';
 import { showSuccess, showError } from '../../utils/toast';
+import { CustomerAutoComplete } from '../Common';
 
 export function UserRequestsList() {
   const { userData } = useAuth();
@@ -41,6 +44,30 @@ export function UserRequestsList() {
     customerWalletNumber: '',
     customerName: ''
   });
+
+  const [selectedCustomer, setSelectedCustomer] = useState<{
+    id: string;
+    name: string;
+    mobile: string;
+    username?: string;
+  } | null>(null);
+
+  // Handle customer selection
+  const handleCustomerSelect = (customer: {
+    id: string;
+    name: string;
+    mobile: string;
+    username?: string;
+  } | null) => {
+    setSelectedCustomer(customer);
+    if (customer) {
+      setNewRequest(prev => ({
+        ...prev,
+        customerName: customer.name,
+        customerWalletNumber: customer.mobile
+      }));
+    }
+  };
 
   const loadData = useCallback(async () => {
     if (!userData) return;
@@ -467,34 +494,78 @@ export function UserRequestsList() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  اسم العميل *
-                  <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
+                  البحث عن العميل
+                  <span className="text-xs text-blue-600 mr-1">(اختياري)</span>
                 </label>
-                <input
-                  type="text"
+                <CustomerAutoComplete
                   value={newRequest.customerName}
-                  onChange={(e) => setNewRequest({...newRequest, customerName: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-blue-50"
-                  placeholder="أدخل اسم العميل"
-                  required
-                  dir="rtl"
+                  onChange={(value) => setNewRequest({...newRequest, customerName: value})}
+                  onCustomerSelect={handleCustomerSelect}
+                  placeholder="ابحث عن العميل بالاسم أو رقم الهاتف..."
+                  className="w-full"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  رقم محفظة العميل
-                  <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
-                </label>
-                <input
-                  type="text"
-                  value={newRequest.customerWalletNumber}
-                  onChange={(e) => setNewRequest({...newRequest, customerWalletNumber: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-blue-50"
-                  placeholder="01xxxxxxxxx"
-                  dir="ltr"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    اسم العميل *
+                    <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newRequest.customerName}
+                    onChange={(e) => setNewRequest({...newRequest, customerName: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-blue-50"
+                    placeholder="أدخل اسم العميل"
+                    required
+                    dir="rtl"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    رقم محفظة العميل
+                    <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newRequest.customerWalletNumber}
+                    onChange={(e) => setNewRequest({...newRequest, customerWalletNumber: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-blue-50"
+                    placeholder="01xxxxxxxxx"
+                    dir="ltr"
+                  />
+                </div>
               </div>
+
+              {/* Selected Customer Info */}
+              {selectedCustomer && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <User className="h-4 w-4 text-blue-600" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-blue-900">
+                          {selectedCustomer.name}
+                        </div>
+                        <div className="text-xs text-blue-700">
+                          {selectedCustomer.mobile}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCustomerSelect(null)}
+                      className="text-blue-400 hover:text-blue-600"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="flex space-x-3 rtl:space-x-reverse pt-4">
                 <button

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
-import { X, AlertTriangle, Calculator, Loader2, ArrowUpRight, ArrowDownLeft, Edit3 } from 'lucide-react';
+import { X, AlertTriangle, Calculator, Loader2, ArrowUpRight, ArrowDownLeft, Edit3, User } from 'lucide-react';
 import { Line, CommissionRule } from '../../types';
 import { calculateCommission, formatCurrency } from '../../utils/commission';
 import { showTransactionConfirm, showError } from '../../utils/toast';
+import { CustomerAutoComplete } from '../Common';
 
 interface TransactionFormProps {
   line: Line;
@@ -33,6 +34,13 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
     notes: ''
   });
 
+  const [selectedCustomer, setSelectedCustomer] = useState<{
+    id: string;
+    name: string;
+    mobile: string;
+    username?: string;
+  } | null>(null);
+
   const [manualCommission, setManualCommission] = useState({
     enabled: false,
     value: 0,
@@ -61,6 +69,23 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
       customerWalletNumber: line.owner.mobile
     }));
   }, [line]);
+
+  // Handle customer selection
+  const handleCustomerSelect = (customer: {
+    id: string;
+    name: string;
+    mobile: string;
+    username?: string;
+  } | null) => {
+    setSelectedCustomer(customer);
+    if (customer) {
+      setFormData(prev => ({
+        ...prev,
+        customerName: customer.name,
+        customerWalletNumber: customer.mobile
+      }));
+    }
+  };
 
   useEffect(() => {
     if (formData.amount > 0) {
@@ -379,36 +404,80 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
             </>
           )}
           {/* Customer Details */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                رقم محفظة العميل
-                <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
+                البحث عن العميل
+                <span className="text-xs text-blue-600 mr-1">(اختياري)</span>
               </label>
-              <input
-                type="text"
-                value={formData.customerWalletNumber}
-                onChange={(e) => setFormData({...formData, customerWalletNumber: e.target.value})}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="01xxxxxxxxx"
-                dir="ltr"
+              <CustomerAutoComplete
+                value={formData.customerName}
+                onChange={(value) => setFormData({...formData, customerName: value})}
+                onCustomerSelect={handleCustomerSelect}
+                placeholder="ابحث عن العميل بالاسم أو رقم الهاتف..."
+                className="w-full"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                اسم العميل
-                <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
-              </label>
-              <input
-                type="text"
-                value={formData.customerName}
-                onChange={(e) => setFormData({...formData, customerName: e.target.value})}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="اسم العميل (اختياري)"
-                dir="rtl"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  رقم محفظة العميل
+                  <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.customerWalletNumber}
+                  onChange={(e) => setFormData({...formData, customerWalletNumber: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="01xxxxxxxxx"
+                  dir="ltr"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  اسم العميل
+                  <span className="text-xs text-blue-600 mr-1">(مملوء تلقائياً)</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.customerName}
+                  onChange={(e) => setFormData({...formData, customerName: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="اسم العميل (اختياري)"
+                  dir="rtl"
+                />
+              </div>
             </div>
+
+            {/* Selected Customer Info */}
+            {selectedCustomer && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                      <User className="h-4 w-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-blue-900">
+                        {selectedCustomer.name}
+                      </div>
+                      <div className="text-xs text-blue-700">
+                        {selectedCustomer.mobile}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCustomerSelect(null)}
+                    className="text-blue-400 hover:text-blue-600"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Delivery Status */}
