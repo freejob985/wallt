@@ -5,6 +5,7 @@ import { Line, CommissionRule } from '../../types';
 import { calculateCommission, formatCurrency } from '../../utils/commission';
 import { showTransactionConfirm, showError } from '../../utils/toast';
 import { CustomerAutoComplete } from '../Common';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface TransactionFormProps {
   line: Line;
@@ -25,6 +26,7 @@ interface TransactionFormProps {
 }
 
 export function TransactionForm({ line, commissionRules, onSave, onClose }: TransactionFormProps) {
+  const { userData } = useAuth();
   const [formData, setFormData] = useState({
     type: 'withdraw' as 'withdraw' | 'deposit',
     amount: 0,
@@ -60,6 +62,31 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
     onClose();
   }, true);
 
+  // Reset form when component unmounts or closes
+  const resetForm = () => {
+    setFormData({
+      type: 'withdraw',
+      amount: 0,
+      customerWalletNumber: '',
+      customerName: '',
+      deliveryStatus: 'pending',
+      notes: ''
+    });
+    setSelectedCustomer(null);
+    setManualCommission({
+      enabled: false,
+      value: 0,
+      type: 'fixed'
+    });
+  };
+
+  // Reset form when component unmounts
+  useEffect(() => {
+    return () => {
+      resetForm();
+    };
+  }, []);
+
   // Auto-fill customer data when component loads
   useEffect(() => {
     // Set default customer name and wallet number
@@ -69,6 +96,24 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
       customerWalletNumber: line.owner.mobile
     }));
   }, [line]);
+
+  // Auto-fill user data for new users (if userData is available and no customer selected)
+  useEffect(() => {
+    if (userData && !selectedCustomer) {
+      // Check if form is using default line owner data or is empty
+      const isUsingDefaultData = formData.customerName === line.owner.name && formData.customerWalletNumber === line.owner.mobile;
+      const isFormEmpty = !formData.customerName && !formData.customerWalletNumber;
+      
+      if (isUsingDefaultData || isFormEmpty) {
+        // Auto-fill with user data for new users
+        setFormData(prev => ({
+          ...prev,
+          customerName: userData.username, // Use username as customer name
+          customerWalletNumber: userData.mobile
+        }));
+      }
+    }
+  }, [userData, selectedCustomer, line.owner.name, line.owner.mobile, formData.customerName, formData.customerWalletNumber]);
 
   // Handle customer selection
   const handleCustomerSelect = (customer: {

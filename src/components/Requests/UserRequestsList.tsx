@@ -52,6 +52,8 @@ export function UserRequestsList() {
     username?: string;
   } | null>(null);
 
+  const [showAutoFillMessage, setShowAutoFillMessage] = useState(false);
+
   // Handle customer selection
   const handleCustomerSelect = (customer: {
     id: string;
@@ -148,6 +150,31 @@ export function UserRequestsList() {
     }
   }, [newRequest.lineId, lines]);
 
+  // Auto-fill user data when opening new request form for new users
+  useEffect(() => {
+    if (showNewRequestForm && userData) {
+      // Check if user is new (no previous requests) or if form is empty
+      const isNewUser = requests.length === 0;
+      const isFormEmpty = !newRequest.customerName && !newRequest.customerWalletNumber;
+      
+      if (isNewUser || isFormEmpty) {
+        // Auto-fill with user data for new users or when form is empty
+        setNewRequest(prev => ({
+          ...prev,
+          customerName: userData.username, // Use username as customer name
+          customerWalletNumber: userData.mobile
+        }));
+        
+        // Show auto-fill message for new users
+        if (isNewUser) {
+          setShowAutoFillMessage(true);
+          // Hide message after 3 seconds
+          setTimeout(() => setShowAutoFillMessage(false), 3000);
+        }
+      }
+    }
+  }, [showNewRequestForm, userData, requests.length, newRequest.customerName, newRequest.customerWalletNumber]);
+
   const getLineById = (lineId: string) => {
     return lines.find(l => l.id === lineId);
   };
@@ -156,6 +183,23 @@ export function UserRequestsList() {
     const line = getLineById(lineId);
     if (!line) return undefined;
     return wallets.find(w => w.id === line.walletId);
+  };
+
+  const resetForm = () => {
+    setNewRequest({
+      lineId: '',
+      type: 'withdraw',
+      amount: 0,
+      customerWalletNumber: '',
+      customerName: ''
+    });
+    setSelectedCustomer(null);
+    setShowAutoFillMessage(false);
+  };
+
+  const handleCloseForm = () => {
+    setShowNewRequestForm(false);
+    resetForm();
   };
 
   const handleSubmitRequest = async (e: React.FormEvent) => {
@@ -178,13 +222,7 @@ export function UserRequestsList() {
       await set(newRef, request);
       
       setShowNewRequestForm(false);
-      setNewRequest({
-        lineId: '',
-        type: 'withdraw',
-        amount: 0,
-        customerWalletNumber: '',
-        customerName: ''
-      });
+      resetForm();
       
       showSuccess('تم إرسال الطلب بنجاح');
       await loadData();
@@ -415,12 +453,28 @@ export function UserRequestsList() {
             <div className="flex items-center justify-between p-6 border-b">
               <h3 className="text-lg font-semibold">طلب جديد</h3>
               <button
-                onClick={() => setShowNewRequestForm(false)}
+                onClick={handleCloseForm}
                 className="text-gray-400 hover:text-gray-600 transition-colors"
               >
                 <XCircle className="h-6 w-6" />
               </button>
             </div>
+            
+            {/* Auto-fill message for new users */}
+            {showAutoFillMessage && (
+              <div className="mx-6 mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-center">
+                  <div className="flex-shrink-0">
+                    <User className="h-5 w-5 text-blue-400" />
+                  </div>
+                  <div className="mr-3">
+                    <p className="text-sm text-blue-800">
+                      تم ملء البيانات تلقائياً من ملفك الشخصي
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSubmitRequest} className="p-6 space-y-4">
               <div>
