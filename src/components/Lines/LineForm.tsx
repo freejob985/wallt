@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
-import { X } from 'lucide-react';
-import { Line, Wallet } from '../../types';
+import { X, Settings } from 'lucide-react';
+import { Line, Wallet, CustomField } from '../../types';
+import { CustomFieldInput, CustomFieldsManager } from '../Common';
 
 interface LineFormProps {
   line?: Line | null;
@@ -32,6 +33,10 @@ export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
     customFields: {}
   });
 
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  const [customFieldsValues, setCustomFieldsValues] = useState<Record<string, any>>({});
+  const [showCustomFieldsManager, setShowCustomFieldsManager] = useState(false);
+
   useEffect(() => {
     if (line) {
       setFormData({
@@ -45,12 +50,36 @@ export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
         isStarred: line.isStarred,
         customFields: line.customFields || {}
       });
+      setCustomFieldsValues(line.customFields || {});
     }
   }, [line]);
 
+  // Load custom fields from wallet
+  useEffect(() => {
+    if (formData.walletId) {
+      const selectedWallet = wallets.find(w => w.id === formData.walletId);
+      if (selectedWallet?.customFields) {
+        setCustomFields(selectedWallet.customFields);
+      } else {
+        setCustomFields([]);
+        setCustomFieldsValues({});
+      }
+    }
+  }, [formData.walletId, wallets]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    onSave({
+      ...formData,
+      customFields: customFieldsValues
+    });
+  };
+
+  const handleCustomFieldChange = (fieldId: string, value: any) => {
+    setCustomFieldsValues(prev => ({
+      ...prev,
+      [fieldId]: value
+    }));
   };
 
   return (
@@ -223,6 +252,33 @@ export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
             </div>
           </div>
 
+          {/* Custom Fields */}
+          {customFields.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-md font-semibold text-gray-900">الحقول المخصصة</h4>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomFieldsManager(true)}
+                  className="flex items-center px-2 py-1 text-sm text-blue-600 hover:text-blue-800 transition-colors"
+                >
+                  <Settings className="h-4 w-4 ml-1" />
+                  إدارة الحقول
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {customFields.map((field) => (
+                  <CustomFieldInput
+                    key={field.id}
+                    field={field}
+                    value={customFieldsValues[field.id]}
+                    onChange={(value) => handleCustomFieldChange(field.id, value)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Star Option */}
           <div className="flex items-center">
             <input
@@ -254,6 +310,37 @@ export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
           </div>
         </form>
       </div>
+
+      {/* Custom Fields Manager Modal */}
+      {showCustomFieldsManager && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60 p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-screen overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h3 className="text-lg font-semibold">إدارة الحقول المخصصة</h3>
+              <button
+                onClick={() => setShowCustomFieldsManager(false)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <CustomFieldsManager
+                customFields={customFields}
+                onFieldsChange={(fields) => {
+                  setCustomFields(fields);
+                  // Update wallet custom fields
+                  const selectedWallet = wallets.find(w => w.id === formData.walletId);
+                  if (selectedWallet) {
+                    // This would need to be handled by the parent component
+                    // to update the wallet in the database
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

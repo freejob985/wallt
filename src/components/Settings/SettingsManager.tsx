@@ -1,24 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Settings, 
-  User, 
   Shield, 
   Bell, 
   Database,
   Download,
-  Upload,
   Trash2,
   Save,
   RefreshCw,
   Calculator,
-  Link2
+  Link2,
+  Type
 } from 'lucide-react';
 import { ref, get, set } from 'firebase/database';
 import { database } from '../../lib/firebase';
-import { useAuth } from '../../contexts/AuthContext';
 import { showSuccess, showError, confirmAction } from '../../utils/toast';
 import { CommissionManager } from './CommissionManager';
 import { ShortUrlManager } from '../ShortUrl/ShortUrlManager';
+import { CustomFieldsSettings } from './CustomFieldsSettings';
 
 interface SystemSettings {
   siteName: string;
@@ -32,7 +31,6 @@ interface SystemSettings {
 }
 
 export function SettingsManager() {
-  const { userData } = useAuth();
   const [settings, setSettings] = useState<SystemSettings>({
     siteName: 'نظام إدارة المحافظ',
     siteDescription: 'نظام متكامل لإدارة المحافظ الإلكترونية والخطوط',
@@ -50,7 +48,7 @@ export function SettingsManager() {
 
   useEffect(() => {
     loadSettings();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadSettings = async () => {
     try {
@@ -186,6 +184,7 @@ export function SettingsManager() {
               { id: 'security', name: 'الأمان', icon: Shield },
               { id: 'notifications', name: 'الإشعارات', icon: Bell },
               { id: 'commission', name: 'العمولات', icon: Calculator },
+              { id: 'customFields', name: 'الحقول المخصصة', icon: Type },
               { id: 'shortUrls', name: 'الروابط القصيرة', icon: Link2 },
               { id: 'data', name: 'البيانات', icon: Database }
             ].map((tab) => {
@@ -357,6 +356,11 @@ export function SettingsManager() {
           {/* Commission Management */}
           {activeTab === 'commission' && (
             <CommissionManager />
+          )}
+
+          {/* Custom Fields Management */}
+          {activeTab === 'customFields' && (
+            <CustomFieldsSettings />
           )}
 
           {/* Short URLs Management */}

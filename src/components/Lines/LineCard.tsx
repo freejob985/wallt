@@ -3,6 +3,7 @@ import { Star, Edit, Trash2, Phone, User, CreditCard, AlertTriangle, Plus, Trend
 import { Line, Wallet } from '../../types';
 import { formatCurrency, isNearLimit, hasExceededLimit } from '../../utils/commission';
 import { isDateToday, formatTimeAgo } from '../../utils/dateUtils';
+import { CustomFieldsDisplay } from '../Common';
 
 interface LineCardProps {
   line: Line;
@@ -149,6 +150,15 @@ export function LineCard({ line, wallet, statistics, onEdit, onDelete, onToggleS
             </div>
           </div>
         </div>
+
+        {/* Custom Fields */}
+        {wallet?.customFields && wallet.customFields.length > 0 && line.customFields && (
+          <CustomFieldsDisplay
+            fields={wallet.customFields}
+            values={line.customFields}
+            className="mb-4"
+          />
+        )}
 
         {/* Statistics */}
         <div className="grid grid-cols-2 gap-2 mb-4 text-center text-xs sm:text-sm">
