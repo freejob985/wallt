@@ -52,3 +52,30 @@
     transform: scale(1.2);
   }
 }
+
+/* Hide Bolt badge */
+div[style*="position: fixed"][style*="bottom: 1rem"][style*="right: 1rem"][style*="z-index: 2147483647"],
+div:has(span:contains("Made in Bolt")),
+div.badge:has(span:contains("Made in Bolt")) {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  z-index: -1 !important;
+}
+
+/* Additional selectors for Bolt badge */
+div[style*="z-index: 2147483647"]:has(span:contains("Made in Bolt")),
+div[style*="position: fixed"]:has(span:contains("Made in Bolt")) {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  z-index: -1 !important;
+}

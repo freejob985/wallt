@@ -25,6 +25,38 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     
+    <!-- Hide Bolt Badge Script -->
+    <script>
+      (function() {
+        function hideBoltBadge() {
+          // Look for elements containing "Made in Bolt"
+          const allDivs = document.querySelectorAll('div');
+          allDivs.forEach(div => {
+            if (div.textContent && div.textContent.includes('Made in Bolt')) {
+              div.style.display = 'none';
+              div.style.visibility = 'hidden';
+              div.style.opacity = '0';
+              div.style.pointerEvents = 'none';
+              div.style.position = 'absolute';
+              div.style.left = '-9999px';
+              div.style.top = '-9999px';
+              div.style.zIndex = '-1';
+            }
+          });
+        }
+        
+        // Hide immediately
+        hideBoltBadge();
+        
+        // Hide periodically
+        setInterval(hideBoltBadge, 1000);
+        
+        // Hide when DOM changes
+        const observer = new MutationObserver(hideBoltBadge);
+        observer.observe(document.body, { childList: true, subtree: true });
+      })();
+    </script>
+    
     <!-- PWA Registration -->
     <script>
       if ('serviceWorker' in navigator) {
