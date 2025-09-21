@@ -20,6 +20,45 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet">
     
     <title>نظام إدارة المحافظ</title>
+    
+    <!-- CSS to hide Bolt badge -->
+    <style>
+      /* Hide any element containing "Made in Bolt" text */
+      *:has-text("Made in Bolt") {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        position: absolute !important;
+        left: -9999px !important;
+        top: -9999px !important;
+        z-index: -9999 !important;
+      }
+      
+      /* Hide elements with specific Bolt badge styling */
+      div[style*="position: fixed"][style*="bottom: 1rem"][style*="right: 1rem"] {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        position: absolute !important;
+        left: -9999px !important;
+        top: -9999px !important;
+        z-index: -9999 !important;
+      }
+      
+      /* Hide shadow DOM elements containing Bolt badge */
+      ::shadow *:has-text("Made in Bolt") {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        position: absolute !important;
+        left: -9999px !important;
+        top: -9999px !important;
+        z-index: -9999 !important;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
@@ -29,18 +68,55 @@
     <script>
       (function() {
         function hideBoltBadge() {
-          // Look for elements containing "Made in Bolt"
-          const allDivs = document.querySelectorAll('div');
-          allDivs.forEach(div => {
-            if (div.textContent && div.textContent.includes('Made in Bolt')) {
-              div.style.display = 'none';
-              div.style.visibility = 'hidden';
-              div.style.opacity = '0';
-              div.style.pointerEvents = 'none';
-              div.style.position = 'absolute';
-              div.style.left = '-9999px';
-              div.style.top = '-9999px';
-              div.style.zIndex = '-1';
+          // Method 1: Look for the specific badge structure
+          const boltBadges = document.querySelectorAll('div[style*="position: fixed"][style*="bottom: 1rem"][style*="right: 1rem"]');
+          boltBadges.forEach(badge => {
+            if (badge.textContent && badge.textContent.includes('Made in Bolt')) {
+              badge.style.display = 'none !important';
+              badge.style.visibility = 'hidden !important';
+              badge.style.opacity = '0 !important';
+              badge.style.pointerEvents = 'none !important';
+              badge.style.position = 'absolute !important';
+              badge.style.left = '-9999px !important';
+              badge.style.top = '-9999px !important';
+              badge.style.zIndex = '-9999 !important';
+              badge.setAttribute('data-bolt-hidden', 'true');
+            }
+          });
+
+          // Method 2: Look for elements containing "Made in Bolt" text
+          const allElements = document.querySelectorAll('*');
+          allElements.forEach(element => {
+            if (element.textContent && element.textContent.includes('Made in Bolt') && !element.hasAttribute('data-bolt-hidden')) {
+              element.style.display = 'none !important';
+              element.style.visibility = 'hidden !important';
+              element.style.opacity = '0 !important';
+              element.style.pointerEvents = 'none !important';
+              element.style.position = 'absolute !important';
+              element.style.left = '-9999px !important';
+              element.style.top = '-9999px !important';
+              element.style.zIndex = '-9999 !important';
+              element.setAttribute('data-bolt-hidden', 'true');
+            }
+          });
+
+          // Method 3: Look for shadow DOM elements
+          const shadowHosts = document.querySelectorAll('*');
+          shadowHosts.forEach(host => {
+            if (host.shadowRoot) {
+              const shadowElements = host.shadowRoot.querySelectorAll('*');
+              shadowElements.forEach(element => {
+                if (element.textContent && element.textContent.includes('Made in Bolt')) {
+                  element.style.display = 'none !important';
+                  element.style.visibility = 'hidden !important';
+                  element.style.opacity = '0 !important';
+                  element.style.pointerEvents = 'none !important';
+                  element.style.position = 'absolute !important';
+                  element.style.left = '-9999px !important';
+                  element.style.top = '-9999px !important';
+                  element.style.zIndex = '-9999 !important';
+                }
+              });
             }
           });
         }
@@ -48,12 +124,31 @@
         // Hide immediately
         hideBoltBadge();
         
-        // Hide periodically
-        setInterval(hideBoltBadge, 1000);
+        // Hide periodically every 500ms for more aggressive hiding
+        setInterval(hideBoltBadge, 500);
         
         // Hide when DOM changes
-        const observer = new MutationObserver(hideBoltBadge);
-        observer.observe(document.body, { childList: true, subtree: true });
+        const observer = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type === 'childList') {
+              hideBoltBadge();
+            }
+          });
+        });
+        observer.observe(document.body, { 
+          childList: true, 
+          subtree: true, 
+          attributes: true,
+          attributeOldValue: true
+        });
+
+        // Also hide on window load and resize
+        window.addEventListener('load', hideBoltBadge);
+        window.addEventListener('resize', hideBoltBadge);
+        
+        // Hide on any click or scroll
+        document.addEventListener('click', hideBoltBadge);
+        document.addEventListener('scroll', hideBoltBadge);
       })();
     </script>
     
