@@ -1,15 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
-import { Plus, Filter, Star, Grid3X3, Search } from 'lucide-react';
+import { Plus, Filter, Star, Grid3X3, Search, X, WifiOff } from 'lucide-react';
 import { ref, get, set, push, remove } from 'firebase/database';
 import { database } from '../../lib/firebase';
 import { Line, Wallet, CommissionRule, Transaction } from '../../types';
 import { LineCard } from './LineCard';
 import { LineForm } from './LineForm';
 import { TransactionForm } from '../Transactions/TransactionForm';
-import { defaultCommissionRules, calculateCommission } from '../../utils/commission';
+import { TransactionManager } from '../Transactions/TransactionManager';
+import { defaultCommissionRules, calculateCommission, formatCurrency } from '../../utils/commission';
 import { showSuccess, showError, confirmDelete } from '../../utils/toast';
 import { isDateToday, isDateThisMonth, isDateThisYear } from '../../utils/dateUtils';
+import { saveOfflineData, getOfflineData, isOffline, setupOfflineListeners, showOfflineNotification } from '../../utils/offlineSupport';
 
 export function LineManager() {
   const [lines, setLines] = useState<Line[]>([]);
@@ -24,7 +26,10 @@ export function LineManager() {
   const [editingLine, setEditingLine] = useState<Line | null>(null);
   const [showTransactionForm, setShowTransactionForm] = useState(false);
   const [selectedLineForTransaction, setSelectedLineForTransaction] = useState<Line | null>(null);
+  const [showLineTransactions, setShowLineTransactions] = useState(false);
+  const [selectedLineForTransactions, setSelectedLineForTransactions] = useState<Line | null>(null);
   const [loading, setLoading] = useState(true);
+  const [offlineMode, setOfflineMode] = useState(false);
 
   // Handle ESC key for modals
   useEscapeKey(() => {
@@ -36,7 +41,11 @@ export function LineManager() {
       setShowTransactionForm(false);
       setSelectedLineForTransaction(null);
     }
-  }, showForm || showTransactionForm);
+    if (showLineTransactions) {
+      setShowLineTransactions(false);
+      setSelectedLineForTransactions(null);
+    }
+  }, showForm || showTransactionForm || showLineTransactions);
   const [itemsPerRow, setItemsPerRow] = useState(3);
 
   const gridClasses = {
@@ -50,16 +59,58 @@ export function LineManager() {
 
   useEffect(() => {
     loadData();
+    
+    // Setup online/offline listeners
+    const cleanup = setupOfflineListeners(
+      // onOffline
+      () => {
+        setOfflineMode(true);
+        showOfflineNotification(true);
+        showSuccess('تم التحويل إلى وضع عدم الاتصال. سيتم استخدام البيانات المخزنة محليًا.');
+      },
+      // onOnline
+      () => {
+        setOfflineMode(false);
+        showOfflineNotification(false);
+        showSuccess('تم استعادة الاتصال. جاري تحديث البيانات...');
+        loadData(); // Reload data when back online
+      }
+    );
+    
+    return () => {
+      cleanup();
+    };
   }, []);
 
   const loadData = async () => {
     try {
+      // Check if offline
+      const networkOffline = isOffline();
+      setOfflineMode(networkOffline);
+      
+      if (networkOffline) {
+        // Load from offline storage
+        const offlineData = getOfflineData();
+        if (offlineData.hasOfflineData) {
+          setWallets(offlineData.wallets);
+          setLines(offlineData.lines);
+          setTransactions(offlineData.transactions);
+          
+          // Show offline notification
+          showOfflineNotification(true);
+          showSuccess('تم تحميل البيانات من التخزين المحلي (وضع عدم الاتصال)');
+          return;
+        }
+      }
+      
+      // Online mode - load from Firebase
       // Load wallets
       const walletsRef = ref(database, 'wallets');
       const walletsSnapshot = await get(walletsRef);
+      let walletsList: Wallet[] = [];
       if (walletsSnapshot.exists()) {
         const walletsData = walletsSnapshot.val();
-        const walletsList = Object.keys(walletsData).map(key => ({
+        walletsList = Object.keys(walletsData).map(key => ({
           ...walletsData[key],
           id: key
         }));
@@ -69,9 +120,10 @@ export function LineManager() {
       // Load lines
       const linesRef = ref(database, 'lines');
       const linesSnapshot = await get(linesRef);
+      let linesList: Line[] = [];
       if (linesSnapshot.exists()) {
         const linesData = linesSnapshot.val();
-        const linesList = Object.keys(linesData).map(key => ({
+        linesList = Object.keys(linesData).map(key => ({
           ...linesData[key],
           id: key
         }));
@@ -81,9 +133,10 @@ export function LineManager() {
       // Load transactions
       const transactionsRef = ref(database, 'transactions');
       const transactionsSnapshot = await get(transactionsRef);
+      let transactionsList: Transaction[] = [];
       if (transactionsSnapshot.exists()) {
         const transactionsData = transactionsSnapshot.val();
-        const transactionsList = Object.keys(transactionsData).map(key => ({
+        transactionsList = Object.keys(transactionsData).map(key => ({
           ...transactionsData[key],
           id: key
         }));
@@ -117,9 +170,26 @@ export function LineManager() {
         });
         await set(rulesRef, rulesToSave);
       }
+      
+      // Save data for offline use
+      saveOfflineData(linesList, walletsList, transactionsList);
+      
     } catch (error) {
       console.error('Error loading data:', error);
-      showError('حدث خطأ أثناء تحميل البيانات');
+      
+      // Try to load from offline storage as fallback
+      const offlineData = getOfflineData();
+      if (offlineData.hasOfflineData) {
+        setWallets(offlineData.wallets);
+        setLines(offlineData.lines);
+        setTransactions(offlineData.transactions);
+        setOfflineMode(true);
+        
+        showOfflineNotification(true);
+        showSuccess('تم تحميل البيانات من التخزين المحلي (وضع عدم الاتصال)');
+      } else {
+        showError('حدث خطأ أثناء تحميل البيانات');
+      }
     } finally {
       setLoading(false);
     }
@@ -164,6 +234,7 @@ export function LineManager() {
   };
 
   const getLineStatistics = (lineId: string) => {
+    const line = lines.find(l => l.id === lineId);
     const lineTransactions = transactions.filter(t => t.lineId === lineId);
     
     const todayTransactions = lineTransactions.filter(t => isDateToday(t.createdAt)).length;
@@ -188,6 +259,18 @@ export function LineManager() {
       .filter(t => isDateThisMonth(t.createdAt) && t.type === 'withdraw')
       .reduce((sum, t) => sum + t.amount, 0);
 
+    // Calculate current balance based on opening balance and all transactions
+    const totalDeposits = lineTransactions
+      .filter(t => t.type === 'deposit')
+      .reduce((sum, t) => sum + t.amount, 0);
+    
+    const totalWithdraws = lineTransactions
+      .filter(t => t.type === 'withdraw')
+      .reduce((sum, t) => sum + t.amount, 0);
+    
+    const openingBalance = line?.openingBalance || 0;
+    const currentBalance = openingBalance + totalDeposits - totalWithdraws;
+
     return {
       todayTransactions,
       monthlyTransactions,
@@ -196,7 +279,8 @@ export function LineManager() {
       currentDailyDeposit: todayDeposits,
       currentDailyWithdraw: todayWithdraws,
       currentMonthlyDeposit: monthlyDeposits,
-      currentMonthlyWithdraw: monthlyWithdraws
+      currentMonthlyWithdraw: monthlyWithdraws,
+      currentBalance
     };
   };
 
@@ -274,6 +358,11 @@ export function LineManager() {
     setSelectedLineForTransaction(line);
     setShowTransactionForm(true);
   };
+  
+  const handleViewTransactions = (line: Line) => {
+    setSelectedLineForTransactions(line);
+    setShowLineTransactions(true);
+  };
 
   const handleSaveTransaction = async (transactionData: {
     lineId: string;
@@ -335,7 +424,16 @@ export function LineManager() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h2 className="text-2xl font-bold text-gray-900">إدارة الخطوط</h2>
+        <div className="flex items-center">
+          <h2 className="text-2xl font-bold text-gray-900">إدارة الخطوط</h2>
+          
+          {offlineMode && (
+            <div className="mr-3 flex items-center bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm">
+              <WifiOff className="h-4 w-4 ml-1" />
+              وضع عدم الاتصال
+            </div>
+          )}
+        </div>
         
         <div className="flex items-center gap-3">
           <div className="flex items-center border rounded-lg">
@@ -357,6 +455,8 @@ export function LineManager() {
           <button
             onClick={() => setShowForm(true)}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+            disabled={offlineMode}
+            title={offlineMode ? 'غير متاح في وضع عدم الاتصال' : 'إضافة خط جديد'}
           >
             <Plus className="h-4 w-4 ml-2" />
             إضافة خط
@@ -427,6 +527,7 @@ export function LineManager() {
             onDelete={() => handleDeleteLine(line.id)}
             onToggleStar={() => handleToggleStar(line)}
             onNewTransaction={() => handleNewTransaction(line)}
+            onViewTransactions={() => handleViewTransactions(line)}
           />
         ))}
       </div>
@@ -485,6 +586,90 @@ export function LineManager() {
             setSelectedLineForTransaction(null);
           }}
         />
+      )}
+
+      {/* Line Transactions Modal */}
+      {showLineTransactions && selectedLineForTransactions && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-6xl w-full max-h-screen overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h3 className="text-lg font-semibold">
+                عمليات الخط: {selectedLineForTransactions.phoneNumber}
+              </h3>
+              <button
+                onClick={() => {
+                  setShowLineTransactions(false);
+                  setSelectedLineForTransactions(null);
+                }}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <div className="mb-4 bg-blue-50 p-4 rounded-lg">
+                <div className="flex flex-col md:flex-row justify-between gap-4">
+                  <div>
+                    <h4 className="font-medium text-gray-700">معلومات الخط</h4>
+                    <p className="text-sm text-gray-600">رقم الهاتف: {selectedLineForTransactions.phoneNumber}</p>
+                    <p className="text-sm text-gray-600">المالك: {selectedLineForTransactions.owner.name}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-gray-700">الرصيد</h4>
+                    <p className="text-lg font-bold text-green-600">
+                      {formatCurrency(getLineStatistics(selectedLineForTransactions.id).currentBalance)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Filtered Transactions for this Line */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium text-gray-700 mb-4">العمليات</h4>
+                {transactions
+                  .filter(t => t.lineId === selectedLineForTransactions.id)
+                  .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                  .map(transaction => (
+                    <div 
+                      key={transaction.id} 
+                      className="bg-white p-4 rounded-lg shadow-sm mb-3 border-r-4 border-l-4 border-l-transparent"
+                      style={{ borderRightColor: transaction.type === 'deposit' ? '#10B981' : '#EF4444' }}
+                    >
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <span className={`text-sm font-medium ${
+                            transaction.type === 'deposit' ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                            {transaction.type === 'deposit' ? 'إيداع' : 'سحب'}
+                          </span>
+                          <p className="text-lg font-bold">{formatCurrency(transaction.amount)}</p>
+                        </div>
+                        <div className="text-left">
+                          <p className="text-sm text-gray-500">{new Date(transaction.createdAt).toLocaleDateString('ar-EG')}</p>
+                          <p className="text-sm text-gray-500">{new Date(transaction.createdAt).toLocaleTimeString('ar-EG')}</p>
+                        </div>
+                      </div>
+                      <div className="mt-2 text-sm text-gray-600">
+                        <p>العميل: {transaction.customerName}</p>
+                        {transaction.customerWalletNumber && (
+                          <p>رقم المحفظة: {transaction.customerWalletNumber}</p>
+                        )}
+                        {transaction.notes && (
+                          <p className="mt-1 text-gray-500">{transaction.notes}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  
+                {transactions.filter(t => t.lineId === selectedLineForTransactions.id).length === 0 && (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500">لا توجد عمليات لهذا الخط</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

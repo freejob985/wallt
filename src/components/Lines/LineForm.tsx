@@ -24,6 +24,7 @@ export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
     dailyWithdrawLimit: 20000,
     monthlyDepositLimit: 1000000,
     monthlyWithdrawLimit: 500000,
+    openingBalance: 50000,
     owner: {
       name: '',
       nationalId: '',
@@ -46,6 +47,7 @@ export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
         dailyWithdrawLimit: line.dailyWithdrawLimit,
         monthlyDepositLimit: line.monthlyDepositLimit,
         monthlyWithdrawLimit: line.monthlyWithdrawLimit,
+        openingBalance: line.openingBalance || 50000,
         owner: line.owner,
         isStarred: line.isStarred,
         customFields: line.customFields || {}
@@ -190,6 +192,28 @@ export function LineForm({ line, wallets, onSave, onClose }: LineFormProps) {
                   placeholder="01xxxxxxxxx"
                   dir="ltr"
                 />
+              </div>
+            </div>
+          </div>
+
+          {/* Opening Balance */}
+          <div>
+            <h4 className="text-md font-semibold text-gray-900 mb-3">الرصيد الافتتاحي</h4>
+            <div className="grid grid-cols-1 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  الرصيد الافتتاحي (جنيه)
+                </label>
+                <input
+                  type="number"
+                  value={formData.openingBalance}
+                  onChange={(e) => setFormData({...formData, openingBalance: Number(e.target.value)})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  min="0"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  الرصيد الافتتاحي قابل للزيادة والنقص على حسب عمليات السحب والإيداع
+                </p>
               </div>
             </div>
           </div>

@@ -30,6 +30,7 @@ export interface Line {
   dailyWithdrawLimit: number;
   monthlyDepositLimit: number;
   monthlyWithdrawLimit: number;
+  openingBalance: number;
   owner: LineOwner;
   isStarred: boolean;
   customFields?: Record<string, any>;

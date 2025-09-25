@@ -23,5 +23,44 @@
   "orientation": "portrait",
   "categories": ["business", "finance"],
   "lang": "ar",
-  "dir": "rtl"
+  "dir": "rtl",
+  "prefer_related_applications": false,
+  "related_applications": [],
+  "screenshots": [
+    {
+      "src": "/screenshots/dashboard.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "platform": "wide",
+      "label": "لوحة التحكم"
+    },
+    {
+      "src": "/screenshots/lines.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "platform": "wide",
+      "label": "إدارة الخطوط"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الخطوط",
+      "short_name": "الخطوط",
+      "description": "عرض وإدارة الخطوط",
+      "url": "/?tab=lines",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "العمليات",
+      "short_name": "العمليات",
+      "description": "عرض وإدارة العمليات",
+      "url": "/?tab=transactions",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "display_override": ["standalone", "window-controls-overlay"],
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  }
 }

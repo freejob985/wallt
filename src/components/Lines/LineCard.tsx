@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, Edit, Trash2, Phone, User, CreditCard, AlertTriangle, Plus, TrendingUp, Zap } from 'lucide-react';
+import { Star, Edit, Trash2, Phone, User, CreditCard, AlertTriangle, Plus, TrendingUp, Zap, List } from 'lucide-react';
 import { Line, Wallet } from '../../types';
 import { formatCurrency, isNearLimit, hasExceededLimit } from '../../utils/commission';
 import { isDateToday, formatTimeAgo } from '../../utils/dateUtils';
@@ -17,14 +17,16 @@ interface LineCardProps {
     currentDailyWithdraw: number;
     currentMonthlyDeposit: number;
     currentMonthlyWithdraw: number;
+    currentBalance: number;
   };
   onEdit: () => void;
   onDelete: () => void;
   onToggleStar: () => void;
   onNewTransaction: () => void;
+  onViewTransactions: () => void;
 }
 
-export function LineCard({ line, wallet, statistics, onEdit, onDelete, onToggleStar, onNewTransaction }: LineCardProps) {
+export function LineCard({ line, wallet, statistics, onEdit, onDelete, onToggleStar, onNewTransaction, onViewTransactions }: LineCardProps) {
   const stats = statistics || {
     todayTransactions: 0,
     monthlyTransactions: 0,
@@ -33,7 +35,8 @@ export function LineCard({ line, wallet, statistics, onEdit, onDelete, onToggleS
     currentDailyDeposit: 0,
     currentDailyWithdraw: 0,
     currentMonthlyDeposit: 0,
-    currentMonthlyWithdraw: 0
+    currentMonthlyWithdraw: 0,
+    currentBalance: line.openingBalance || 0
   };
 
   const depositLimitWarning = isNearLimit(stats.currentMonthlyDeposit, line.monthlyDepositLimit);
@@ -160,8 +163,29 @@ export function LineCard({ line, wallet, statistics, onEdit, onDelete, onToggleS
           />
         )}
 
+        {/* Balance */}
+        <div className="bg-gradient-to-r from-blue-50 to-green-50 rounded-lg p-4 mb-4">
+          <div className="flex justify-between items-center">
+            <div>
+              <div className="text-sm text-gray-600 mb-1">الرصيد الافتتاحي</div>
+              <div className="text-lg font-bold text-gray-800">{formatCurrency(line.openingBalance || 0)}</div>
+            </div>
+            <div className="h-8 border-r border-gray-300 mx-4"></div>
+            <div>
+              <div className="text-sm text-gray-600 mb-1">الرصيد الحالي</div>
+              <div className={`text-lg font-bold ${stats.currentBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatCurrency(stats.currentBalance)}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Statistics */}
-        <div className="grid grid-cols-2 gap-2 mb-4 text-center text-xs sm:text-sm">
+        <div 
+          className="grid grid-cols-2 gap-2 mb-4 text-center text-xs sm:text-sm cursor-pointer hover:opacity-90 transition-opacity"
+          onClick={onViewTransactions}
+          title="عرض جميع العمليات لهذا الخط"
+        >
           <div className="bg-blue-50 rounded-lg p-2">
             <div className={`text-sm sm:text-lg font-bold flex items-center justify-center ${
               stats.todayTransactions > 0 ? 'text-green-600' : 'text-blue-600'
@@ -183,9 +207,14 @@ export function LineCard({ line, wallet, statistics, onEdit, onDelete, onToggleS
             <div className="text-sm sm:text-lg font-bold text-purple-600">{stats.yearlyTransactions}</div>
             <div className="text-xs text-purple-600">السنة</div>
           </div>
-          <div className="bg-orange-50 rounded-lg p-2">
+          <div className="bg-orange-50 rounded-lg p-2 relative">
             <div className="text-sm sm:text-lg font-bold text-orange-600">{stats.totalTransactions}</div>
             <div className="text-xs text-orange-600">الإجمالي</div>
+            {stats.totalTransactions > 0 && (
+              <span className="absolute top-1 right-1 text-blue-500">
+                <List className="h-3 w-3" />
+              </span>
+            )}
           </div>
         </div>
 

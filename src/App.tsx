@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -6,6 +6,7 @@ import { LoginForm } from './components/Auth/LoginForm';
 import { Navbar } from './components/Layout/Navbar';
 import { Sidebar } from './components/Layout/Sidebar';
 import { MobileDrawer } from './components/Layout/MobileDrawer';
+import { PWAInstallPrompt } from './components/Common';
 import { AdminDashboard } from './components/Dashboard/AdminDashboard';
 import { WalletManager } from './components/Wallets/WalletManager';
 import { LineManager } from './components/Lines/LineManager';
@@ -148,10 +149,43 @@ function AppContent() {
 }
 
 export default function App() {
+  // Check if running in StackBlitz environment
+  const isStackBlitz = window.location.hostname.includes('stackblitz') || 
+                       window.location.hostname.includes('webcontainer');
+  
+  useEffect(() => {
+    // Only try to register service worker if not in StackBlitz
+    if (!isStackBlitz && 'serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(registration => {
+            console.log('Service Worker registered with scope:', registration.scope);
+          })
+          .catch(error => {
+            console.error('Service Worker registration failed:', error);
+          });
+      });
+    } else {
+      console.log('Service Workers not available in this environment, using alternative PWA approach');
+    }
+    
+    // Add to home screen data to localStorage for our custom implementation
+    if (!localStorage.getItem('pwa-data')) {
+      localStorage.setItem('pwa-data', JSON.stringify({
+        appName: 'نظام إدارة المحافظ',
+        appShortName: 'المحافظ',
+        appDescription: 'نظام متكامل لإدارة المحافظ الإلكترونية والخطوط',
+        appIcon: '/icon-192.png',
+        installDate: null
+      }));
+    }
+  }, []);
+
   return (
     <AuthProvider>
       <Router>
         <Toaster />
+        <PWAInstallPrompt />
         <Routes>
           <Route path="/transaction/:transactionId" element={<TransactionDetailsPage />} />
           <Route path="/s/:shortCode" element={<ShortUrlRedirect />} />
