@@ -105,7 +105,7 @@ export function PWAInstallPrompt() {
       <div className="flex items-start justify-between">
         <div className="flex items-center">
           <img 
-            src="/icon-192.png" 
+            src="/icon.svg" 
             alt="تطبيق المحافظ" 
             className="w-12 h-12 rounded-lg mr-3 pwa-prompt-icon" 
           />

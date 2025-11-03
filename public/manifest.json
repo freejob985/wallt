@@ -8,6 +8,12 @@
   "theme_color": "#2563eb",
   "icons": [
     {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
@@ -48,14 +54,20 @@
       "short_name": "الخطوط",
       "description": "عرض وإدارة الخطوط",
       "url": "/?tab=lines",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+        { "src": "/icon-192.png", "sizes": "192x192" }
+      ]
     },
     {
       "name": "العمليات",
       "short_name": "العمليات",
       "description": "عرض وإدارة العمليات",
       "url": "/?tab=transactions",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+        { "src": "/icon-192.png", "sizes": "192x192" }
+      ]
     }
   ],
   "display_override": ["standalone", "window-controls-overlay"],

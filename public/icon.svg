@@ -1,10 +1,38 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="128" fill="#2563eb"/>
-  <rect x="64" y="128" width="384" height="256" rx="32" fill="white"/>
-  <rect x="96" y="160" width="64" height="32" rx="8" fill="#2563eb"/>
-  <rect x="96" y="208" width="320" height="8" rx="4" fill="#e5e7eb"/>
-  <rect x="96" y="240" width="320" height="8" rx="4" fill="#e5e7eb"/>
-  <rect x="96" y="272" width="192" height="8" rx="4" fill="#e5e7eb"/>
-  <circle cx="384" cy="320" r="32" fill="#10b981"/>
-  <path d="M374 320l8 8 16-16" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Background with gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2563eb;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1d4ed8;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="walletGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#f8fafc;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Main background -->
+  <rect width="512" height="512" rx="128" fill="url(#bgGradient)"/>
+  
+  <!-- Wallet shape -->
+  <rect x="64" y="128" width="384" height="256" rx="32" fill="url(#walletGradient)" stroke="#e2e8f0" stroke-width="2"/>
+  
+  <!-- Wallet details -->
+  <rect x="96" y="160" width="80" height="40" rx="12" fill="#2563eb"/>
+  <rect x="96" y="220" width="320" height="12" rx="6" fill="#e5e7eb"/>
+  <rect x="96" y="252" width="320" height="12" rx="6" fill="#e5e7eb"/>
+  <rect x="96" y="284" width="240" height="12" rx="6" fill="#e5e7eb"/>
+  
+  <!-- Success checkmark -->
+  <circle cx="384" cy="320" r="36" fill="#10b981" stroke="#ffffff" stroke-width="4"/>
+  <path d="M372 320l10 10 20-20" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Money symbol -->
+  <text x="128" y="185" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="white">$</text>
+  
+  <!-- Decorative elements -->
+  <circle cx="96" cy="96" r="8" fill="#ffffff" opacity="0.3"/>
+  <circle cx="416" cy="96" r="6" fill="#ffffff" opacity="0.2"/>
+  <circle cx="96" cy="416" r="6" fill="#ffffff" opacity="0.2"/>
+  <circle cx="416" cy="416" r="8" fill="#ffffff" opacity="0.3"/>
 </svg>

@@ -55,7 +55,8 @@ export const defaultCommissionRules: Omit<CommissionRule, 'id' | 'createdAt'>[] 
 export function calculateCommission(
   amount: number,
   type: 'withdraw' | 'deposit',
-  rules: CommissionRule[]
+  rules: CommissionRule[],
+  defaultCommissionRate: number = 2
 ): CommissionCalculation {
   // التحقق من صحة المدخلات
   if (amount <= 0) {
@@ -66,7 +67,7 @@ export function calculateCommission(
     };
   }
 
-  // Find applicable rule
+  // البحث عن قاعدة عمولة مطابقة
   const applicableRule = rules
     .filter(rule => 
       rule.type === type && 
@@ -76,36 +77,33 @@ export function calculateCommission(
     )
     .sort((a, b) => a.minAmount - b.minAmount)[0];
 
-  if (!applicableRule) {
-    // إذا لم توجد قاعدة مطابقة، استخدم عمولة افتراضية
-    const defaultCommission = type === 'withdraw' ? 
-      (amount >= 1000 ? amount * 0.01 : 5) : // 1% للمبالغ الكبيرة أو 5 جنيه
-      (amount >= 500 ? 0 : 5); // مجاني للإيداع الكبير أو 5 جنيه
-    
-    return {
-      commission: defaultCommission,
-      customerReceives: Math.max(0, amount - defaultCommission),
-      commissionRule: undefined
-    };
-  }
-
   let commission = 0;
-  if (applicableRule.commissionType === 'percentage') {
-    commission = (amount * applicableRule.value) / 100;
+  let commissionRule: CommissionRule | undefined = applicableRule;
+
+  if (applicableRule) {
+    // استخدام قاعدة العمولة المطابقة
+    if (applicableRule.commissionType === 'percentage') {
+      commission = (amount * applicableRule.value) / 100;
+    } else {
+      commission = applicableRule.value;
+    }
   } else {
-    commission = applicableRule.value;
+    // إذا لم توجد قاعدة مطابقة، استخدم المعدل الافتراضي من إعدادات النظام
+    commission = (amount * defaultCommissionRate) / 100;
+    commissionRule = undefined;
   }
 
   // التأكد من أن العمولة لا تتجاوز المبلغ
   commission = Math.min(commission, amount);
+  commission = Math.max(0, commission); // التأكد من أن العمولة لا تكون سالبة
 
   // العميل يستلم المبلغ بعد خصم العمولة
   const customerReceives = Math.max(0, amount - commission);
 
   return {
-    commission,
-    customerReceives,
-    commissionRule: applicableRule
+    commission: Math.round(commission * 100) / 100, // تقريب إلى منزلتين عشريتين
+    customerReceives: Math.round(customerReceives * 100) / 100,
+    commissionRule
   };
 }
 

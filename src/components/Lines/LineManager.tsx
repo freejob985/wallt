@@ -18,6 +18,7 @@ export function LineManager() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [commissionRules, setCommissionRules] = useState<CommissionRule[]>([]);
+  const [defaultCommissionRate, setDefaultCommissionRate] = useState<number>(2);
   const [filteredLines, setFilteredLines] = useState<Line[]>([]);
   const [selectedWallet, setSelectedWallet] = useState<string>('');
   const [showStarredOnly, setShowStarredOnly] = useState(false);
@@ -169,6 +170,28 @@ export function LineManager() {
           rulesToSave[rule.id] = rule;
         });
         await set(rulesRef, rulesToSave);
+      }
+
+      // Load system settings for default commission rate
+      const settingsRef = ref(database, 'systemSettings');
+      const settingsSnapshot = await get(settingsRef);
+      if (settingsSnapshot.exists()) {
+        const settingsData = settingsSnapshot.val();
+        setDefaultCommissionRate(settingsData.defaultCommissionRate || 2);
+      } else {
+        // إنشاء إعدادات افتراضية إذا لم تكن موجودة
+        const defaultSettings = {
+          siteName: 'نظام إدارة المحافظ',
+          siteDescription: 'نظام متكامل لإدارة المحافظ الإلكترونية والخطوط',
+          defaultCommissionRate: 2,
+          maxDailyTransactions: 100,
+          enableNotifications: true,
+          enableAutoBackup: false,
+          backupInterval: 24,
+          maintenanceMode: false
+        };
+        await set(settingsRef, defaultSettings);
+        setDefaultCommissionRate(2);
       }
       
       // Save data for offline use
@@ -381,7 +404,8 @@ export function LineManager() {
       const recalculatedCommission = calculateCommission(
         transactionData.amount, 
         transactionData.type, 
-        commissionRules
+        commissionRules,
+        defaultCommissionRate
       );
       
       // استخدام العمولة المحسوبة مسبقاً أو إعادة الحساب
@@ -580,6 +604,7 @@ export function LineManager() {
         <TransactionForm
           line={selectedLineForTransaction}
           commissionRules={commissionRules}
+          defaultCommissionRate={defaultCommissionRate}
           onSave={handleSaveTransaction}
           onClose={() => {
             setShowTransactionForm(false);

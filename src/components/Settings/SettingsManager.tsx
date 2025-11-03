@@ -34,7 +34,7 @@ export function SettingsManager() {
   const [settings, setSettings] = useState<SystemSettings>({
     siteName: 'نظام إدارة المحافظ',
     siteDescription: 'نظام متكامل لإدارة المحافظ الإلكترونية والخطوط',
-    defaultCommissionRate: 1,
+    defaultCommissionRate: 2,
     maxDailyTransactions: 100,
     enableNotifications: true,
     enableAutoBackup: false,

@@ -10,6 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 interface TransactionFormProps {
   line: Line;
   commissionRules: CommissionRule[];
+  defaultCommissionRate?: number;
   onSave: (transaction: {
     lineId: string;
     type: 'withdraw' | 'deposit';
@@ -25,7 +26,7 @@ interface TransactionFormProps {
   onClose: () => void;
 }
 
-export function TransactionForm({ line, commissionRules, onSave, onClose }: TransactionFormProps) {
+export function TransactionForm({ line, commissionRules, defaultCommissionRate = 2, onSave, onClose }: TransactionFormProps) {
   const { userData } = useAuth();
   const [formData, setFormData] = useState({
     type: 'withdraw' as 'withdraw' | 'deposit',
@@ -143,13 +144,18 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
         } else {
           commission = manualCommission.value;
         }
+        // التأكد من أن العمولة لا تتجاوز المبلغ
+        commission = Math.min(commission, formData.amount);
+        commission = Math.max(0, commission);
+        
         calc = {
-          commission,
-          customerReceives: formData.amount - commission,
+          commission: Math.round(commission * 100) / 100,
+          customerReceives: Math.round((formData.amount - commission) * 100) / 100,
           commissionRule: undefined
         };
       } else {
-        calc = calculateCommission(formData.amount, formData.type, commissionRules);
+        // استخدام قواعد العمولة أو المعدل الافتراضي من الإعدادات
+        calc = calculateCommission(formData.amount, formData.type, commissionRules, defaultCommissionRate);
       }
         setCalculation({
           commission: calc.commission,
@@ -159,7 +165,7 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
     } else {
       setCalculation({ commission: 0, customerReceives: 0, commissionRule: undefined });
     }
-  }, [formData.amount, formData.type, commissionRules, manualCommission]);
+  }, [formData.amount, formData.type, commissionRules, manualCommission, defaultCommissionRate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -371,11 +377,15 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
                 <span className="font-semibold text-blue-900">
                   {manualCommission.enabled ? 'عمولة يدوية' : 'حساب العمولة التلقائي'}
                 </span>
-                {!manualCommission.enabled && calculation.commissionRule && (
+                {!manualCommission.enabled && (
                   <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full mr-2">
-                    قاعدة: {calculation.commissionRule.commissionType === 'percentage' ? 
-                      `${calculation.commissionRule.value}%` : 
-                      `${calculation.commissionRule.value} ج.م`}
+                    {calculation.commissionRule ? (
+                      `قاعدة: ${calculation.commissionRule.commissionType === 'percentage' ? 
+                        `${calculation.commissionRule.value}%` : 
+                        `${calculation.commissionRule.value} ج.م`}`
+                    ) : (
+                      `معدل افتراضي: ${defaultCommissionRate}%`
+                    )}
                   </span>
                 )}
               </div>
@@ -394,7 +404,12 @@ export function TransactionForm({ line, commissionRules, onSave, onClose }: Tran
                 </div>
               </div>
               <div className="mt-3 text-xs text-blue-600 bg-blue-100 rounded px-2 py-1">
-                💡 {manualCommission.enabled ? 'تم تحديد العمولة يدوياً' : 'العمولة محسوبة تلقائياً حسب قواعد النظام'}
+                💡 {manualCommission.enabled ? 
+                  'تم تحديد العمولة يدوياً' : 
+                  calculation.commissionRule ? 
+                    'العمولة محسوبة حسب قواعد العمولات المخصصة' :
+                    `العمولة محسوبة حسب المعدل الافتراضي (${defaultCommissionRate}%) من إعدادات النظام`
+                }
               </div>
             </div>
             </div>

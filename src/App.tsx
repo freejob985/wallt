@@ -175,7 +175,7 @@ export default function App() {
         appName: 'نظام إدارة المحافظ',
         appShortName: 'المحافظ',
         appDescription: 'نظام متكامل لإدارة المحافظ الإلكترونية والخطوط',
-        appIcon: '/icon-192.png',
+        appIcon: '/icon.svg',
         installDate: null
       }));
     }
