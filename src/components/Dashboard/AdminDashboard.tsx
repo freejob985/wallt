@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { 
   Wallet as WalletIcon, 
   Phone, 
-  ArrowUpDown, 
   TrendingUp, 
   Users,
   Calendar,
@@ -11,87 +10,37 @@ import {
 import { ref, get } from 'firebase/database';
 import { database } from '../../lib/firebase';
 import { StatCard } from './StatCard';
+import { useStatistics } from '../../hooks/useStatistics';
 
 export function AdminDashboard() {
-  const [stats, setStats] = useState({
-    totalWallets: 0,
-    totalLines: 0,
-    todayTransactions: 0,
-    monthlyTransactions: 0,
-    pendingRequests: 0,
-    totalAmount: 0
-  });
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const { dashboardStats, loading: statsLoading } = useStatistics();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadStats();
+    loadPendingRequests();
   }, []);
 
-  const loadStats = async () => {
+  const loadPendingRequests = async () => {
     try {
-      // Load wallets count
-      const walletsRef = ref(database, 'wallets');
-      const walletsSnapshot = await get(walletsRef);
-      const walletsCount = walletsSnapshot.exists() ? Object.keys(walletsSnapshot.val()).length : 0;
-
-      // Load lines count
-      const linesRef = ref(database, 'lines');
-      const linesSnapshot = await get(linesRef);
-      const linesCount = linesSnapshot.exists() ? Object.keys(linesSnapshot.val()).length : 0;
-
-      // Load transactions
-      const transactionsRef = ref(database, 'transactions');
-      const transactionsSnapshot = await get(transactionsRef);
-      let todayTransactions = 0;
-      let monthlyTransactions = 0;
-      let totalAmount = 0;
-
-      if (transactionsSnapshot.exists()) {
-        const transactions = Object.values(transactionsSnapshot.val());
-        const today = new Date().toDateString();
-        const thisMonth = new Date().getMonth();
-        const thisYear = new Date().getFullYear();
-
-        transactions.forEach((transaction: any) => {
-          const transactionDate = new Date(transaction.createdAt);
-          totalAmount += transaction.amount;
-
-          if (transactionDate.toDateString() === today) {
-            todayTransactions++;
-          }
-
-          if (transactionDate.getMonth() === thisMonth && transactionDate.getFullYear() === thisYear) {
-            monthlyTransactions++;
-          }
-        });
-      }
-
-      // Load pending requests
       const requestsRef = ref(database, 'transactionRequests');
       const requestsSnapshot = await get(requestsRef);
-      let pendingRequests = 0;
+      let pending = 0;
 
       if (requestsSnapshot.exists()) {
-        const requests = Object.values(requestsSnapshot.val());
-        pendingRequests = requests.filter((req: any) => req.status === 'pending').length;
+        const requests = Object.values(requestsSnapshot.val()) as Array<{ status: string }>;
+        pending = requests.filter((req) => req.status === 'pending').length;
       }
 
-      setStats({
-        totalWallets: walletsCount,
-        totalLines: linesCount,
-        todayTransactions,
-        monthlyTransactions,
-        pendingRequests,
-        totalAmount
-      });
+      setPendingRequests(pending);
     } catch (error) {
-      console.error('Error loading stats:', error);
+      console.error('Error loading pending requests:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) {
+  if (loading || statsLoading || !dashboardStats) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -109,46 +58,82 @@ export function AdminDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         <StatCard
           title="إجمالي المحافظ"
-          value={stats.totalWallets}
+          value={dashboardStats.walletCount}
           icon={WalletIcon}
           color="blue"
         />
         
         <StatCard
           title="إجمالي الخطوط"
-          value={stats.totalLines}
+          value={dashboardStats.lineCount}
           icon={Phone}
           color="green"
         />
         
         <StatCard
           title="عمليات اليوم"
-          value={stats.todayTransactions}
+          value={dashboardStats.todayStats.transactionCount}
           icon={Calendar}
           color="purple"
         />
         
         <StatCard
           title="عمليات الشهر"
-          value={stats.monthlyTransactions}
+          value={dashboardStats.monthlyStats.transactionCount}
           icon={TrendingUp}
           color="orange"
         />
         
         <StatCard
           title="الطلبات المعلقة"
-          value={stats.pendingRequests}
+          value={pendingRequests}
           icon={Users}
           color="red"
-          highlight={stats.pendingRequests > 0}
+          highlight={pendingRequests > 0}
         />
         
         <StatCard
           title="إجمالي المبالغ"
-          value={`${stats.totalAmount.toLocaleString('ar-EG')} ج.م`}
+          value={`${dashboardStats.totalCurrentBalance.toLocaleString('ar-EG')} ج.م`}
           icon={DollarSign}
           color="indigo"
         />
+      </div>
+
+      {/* Balance Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl shadow-sm border border-blue-200 p-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium text-blue-700">الرصيد الافتتاحي الكلي</span>
+            <DollarSign className="h-5 w-5 text-blue-600" />
+          </div>
+          <p className="text-2xl font-bold text-blue-900">
+            {dashboardStats.totalOpeningBalance.toLocaleString('ar-EG')} ج.م
+          </p>
+          <p className="text-xs text-blue-600 mt-2">للمحافظ والخطوط</p>
+        </div>
+
+        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl shadow-sm border border-green-200 p-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium text-green-700">إجمالي الإيداعات</span>
+            <TrendingUp className="h-5 w-5 text-green-600" />
+          </div>
+          <p className="text-2xl font-bold text-green-900">
+            {dashboardStats.totalDeposits.toLocaleString('ar-EG')} ج.م
+          </p>
+          <p className="text-xs text-green-600 mt-2">العمليات المودعة</p>
+        </div>
+
+        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl shadow-sm border border-orange-200 p-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium text-orange-700">إجمالي السحوبات</span>
+            <TrendingUp className="h-5 w-5 text-orange-600 rotate-180" />
+          </div>
+          <p className="text-2xl font-bold text-orange-900">
+            {dashboardStats.totalWithdrawals.toLocaleString('ar-EG')} ج.م
+          </p>
+          <p className="text-xs text-orange-600 mt-2">العمليات المسحوبة</p>
+        </div>
       </div>
 
       {/* Recent Activity */}
@@ -162,6 +147,30 @@ export function AdminDashboard() {
             </div>
             <span className="text-xs text-gray-500">الآن</span>
           </div>
+          
+          {dashboardStats.todayStats.transactionCount > 0 && (
+            <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+              <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                <span className="text-sm text-gray-700">
+                  {dashboardStats.todayStats.transactionCount} عملية اليوم
+                </span>
+              </div>
+              <span className="text-xs text-gray-500">جديد</span>
+            </div>
+          )}
+
+          {pendingRequests > 0 && (
+            <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+              <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                <span className="text-sm text-gray-700">
+                  {pendingRequests} طلب في انتظار الموافقة
+                </span>
+              </div>
+              <span className="text-xs text-gray-500">جديد</span>
+            </div>
+          )}
         </div>
       </div>
     </div>
